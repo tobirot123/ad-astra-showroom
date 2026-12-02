@@ -40,7 +40,8 @@ export async function POST(request: Request) {
   if (project !== "wayra") {
     return NextResponse.json({ ok: false, error: "Proyecto desconocido." }, { status: 400 })
   }
-  if (!wayraUnitsById[unitId]) {
+  const general = unitId === "GENERAL"
+  if (!general && !wayraUnitsById[unitId]) {
     return NextResponse.json({ ok: false, error: "Esa unidad no está en el listado." }, { status: 400 })
   }
   if (name.length < 2) {

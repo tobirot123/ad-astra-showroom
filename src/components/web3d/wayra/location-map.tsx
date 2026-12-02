@@ -15,7 +15,7 @@ function world(lat: number, lng: number, zoom: number) {
   return { x: x * TILE, y: y * TILE, n }
 }
 
-export function LocationMap({ onBack }: { onBack: () => void }) {
+export function LocationMap() {
   const frameRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; x: number; y: number; panX: number; panY: number } | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -65,18 +65,7 @@ export function LocationMap({ onBack }: { onBack: () => void }) {
   const dirs = `https://www.openstreetmap.org/directions?to=${wayraContact.lat}%2C${wayraContact.lng}#map=16/${wayraContact.lat}/${wayraContact.lng}`
 
   return (
-    <section className="wy-panel" data-testid="wayra-ubicacion" aria-label="Ubicación">
-      <div className="wy-panel-head">
-        <button className="wy-back" type="button" onClick={onBack}>
-          ← Edificio
-        </button>
-        <div>
-          <h2>Ubicación</h2>
-          <p className="wy-lede">Ramblas del Plata, Costanera Sur, Ciudad de Buenos Aires.</p>
-        </div>
-      </div>
-
-      <div className="wy-loc">
+    <section className="ph-map-wrap" data-testid="wayra-ubicacion" aria-label="Ubicación">
         <div
           ref={frameRef}
           className="wy-map"
@@ -130,32 +119,18 @@ export function LocationMap({ onBack }: { onBack: () => void }) {
           </a>
         </div>
 
-        <div className="wy-loc-copy">
-          <p className="wy-kicker">Dónde</p>
-          <h3>Ramblas del Plata</h3>
+        <div className="ph-map-card">
+          <h2>Ramblas del Plata</h2>
           <p>{wayraContact.address}</p>
-          <p>Costanera Sur, CABA. Sobre el río, en el masterplan de IRSA.</p>
-          <p>Gewin Real Estate desarrolla. Aisenson proyecta.</p>
-          <div className="wy-loc-links">
-            <a href={dirs} target="_blank" rel="noreferrer">
-              Cómo llegar
-            </a>
-            <a href={osm} target="_blank" rel="noreferrer">
-              Abrir el mapa
-            </a>
-            <a href={whatsappProjectLink()} target="_blank" rel="noreferrer">
-              Escribir por WhatsApp
-            </a>
-          </div>
+          <p>Costanera Sur, CABA. Gewin desarrolla. Aisenson proyecta.</p>
+          <p>
+            <a href={dirs} target="_blank" rel="noreferrer">Cómo llegar</a>
+            {" · "}
+            <a href={osm} target="_blank" rel="noreferrer">Abrir el mapa</a>
+            {" · "}
+            <a href={whatsappProjectLink()} target="_blank" rel="noreferrer">WhatsApp</a>
+          </p>
         </div>
-      </div>
-
-      <img
-        className="wy-partners"
-        src="/wayra/logo/partners-footer.png"
-        alt="Gewin, IRSA, Aisenson, Abatte Daga y Delateral"
-        loading="lazy"
-      />
     </section>
   )
 }

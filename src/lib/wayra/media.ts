@@ -65,7 +65,7 @@ export function vueloMp4(mobile: boolean) {
   return `/wayra/top/vuelo-al-top${mobile ? "-1280" : ""}.mp4`
 }
 
-export type GalleryId = "exteriores" | "amenidades" | "unidades"
+export type GalleryId = "exteriores" | "amenities" | "unidades"
 
 export type GalleryItem = { src: string; caption: string; alt: string }
 
@@ -84,8 +84,8 @@ export const galleries: Record<GalleryId, { title: string; lede: string; items: 
       { src: "/wayra/exteriores/08-aerial.webp", caption: "Vista aérea", alt: "Otra vista aérea del conjunto" },
     ],
   },
-  amenidades: {
-    title: "Amenidades",
+  amenities: {
+    title: "Amenities",
     lede: "Hall, parrillero, gym, pileta, SUM y cava.",
     items: [
       { src: "/wayra/amenidades/01-hall-1.webp", caption: "Hall", alt: "Hall de acceso" },
@@ -96,7 +96,7 @@ export const galleries: Record<GalleryId, { title: string; lede: string; items: 
       { src: "/wayra/amenidades/06-pileta.webp", caption: "Pileta", alt: "Pileta" },
       { src: "/wayra/amenidades/07-sum.webp", caption: "SUM", alt: "Salón de usos múltiples" },
       { src: "/wayra/amenidades/08-sum-2.webp", caption: "SUM", alt: "SUM, otra vista" },
-      { src: "/wayra/amenidades/09-rooftop-quincho.webp", caption: "Quincho en azotea", alt: "Quincho en la azotea" },
+      { src: "/wayra/amenidades/09-rooftop-quincho.webp", caption: "Quincho en terraza", alt: "Quincho en la terraza" },
       { src: "/wayra/unidades/cava.webp", caption: "Cava", alt: "Cava" },
     ],
   },
