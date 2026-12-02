@@ -118,7 +118,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
   const [busy, setBusy] = useState(false)
   const [hint, setHint] = useState(!initialUnit)
   const [floorId, setFloorId] = useState(initialUnit ? floorForPiso(wayraUnitsById[initialUnit].piso).id : "PB")
-  const [planMode, setPlanMode] = useState<"2d" | "3d">("2d")
+  const [planMode, setPlanMode] = useState<"2d" | "3d">("3d")
   const [activeUnit, setActiveUnit] = useState<string | null>(initialUnit)
   const [lightbox, setLightbox] = useState<LightState | null>(null)
   const [mobile, setMobile] = useState(false)
@@ -511,8 +511,8 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
               <button className="ph-pill" type="button" aria-pressed={scene.name === "top"} disabled={busy} onClick={() => void goTop()}>
                 Terraza
               </button>
-              <button className="ph-pill" type="button" disabled={busy} onClick={() => goSection({ name: "plantas" })}>
-                Ver Plantas
+              <button className="ph-pill" type="button" data-testid="wayra-ingresar-plantas" disabled={busy} onClick={() => goSection({ name: "plantas" })}>
+                Ingresar
               </button>
               <button className="ph-pill" type="button" disabled={busy} onClick={() => goSection({ name: "gallery", id: "exteriores" })}>
                 Galería
@@ -563,10 +563,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
           floorId={floorId}
           mode={planMode}
           selectedId={activeUnit}
-          onFloor={(id) => {
-            setFloorId(id)
-            if (id === "SS") setPlanMode("2d")
-          }}
+          onFloor={setFloorId}
           onMode={setPlanMode}
           onOpenUnit={openUnit}
           onOpenPlan={(item) => setLightbox({ items: [item], index: 0 })}

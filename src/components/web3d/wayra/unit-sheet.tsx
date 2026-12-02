@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react"
 import {
   areaRows,
+  floorForPiso,
   floorLabel,
   formatM2,
   formatUsd,
@@ -26,6 +27,8 @@ export function UnitSheet({ unit, onClose }: { unit: WayraUnit; onClose: () => v
   const [sent, setSent] = useState(false)
   const render = referenceRender(unit)
   const areas = areaRows(unit)
+  const floor = floorForPiso(unit.piso)
+  const plan = floor.plan3d ?? floor.plan2d
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -113,6 +116,10 @@ export function UnitSheet({ unit, onClose }: { unit: WayraUnit; onClose: () => v
       ) : null}
       {showPrices && unit.financiacion ? <p className="wy-finance">{unit.financiacion}</p> : null}
 
+      <figure className="wy-shot-wrap">
+        <img className="wy-shot wy-plan-shot" src={plan} alt={`Planta 3D, ${floorLabel(unit.piso)}`} />
+        <figcaption>{floor.plan3d ? "Planta 3D" : "Plano 2D"}</figcaption>
+      </figure>
       <figure className="wy-shot-wrap">
         <img className="wy-shot" src={render.src} alt={render.caption} />
         <figcaption>{render.caption}</figcaption>
