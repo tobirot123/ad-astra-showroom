@@ -102,7 +102,7 @@ export const galleries: Record<GalleryId, { title: string; lede: string; items: 
   },
   unidades: {
     title: "Unidades",
-    lede: "Ambientaciones de las unidades. En el material no está la U_07, y estas imágenes todavía no están asignadas a un número.",
+    lede: "Ambientaciones de las unidades. Todavía no están asignadas a un número. La U_07 no vino en el material: hasta que la reemplacen, usa el living de U_06.",
     items: [
       { src: "/wayra/unidades/u-01.webp", caption: "U_01", alt: "Ambientación U_01" },
       { src: "/wayra/unidades/u-02.webp", caption: "U_02", alt: "Ambientación U_02" },
@@ -110,6 +110,11 @@ export const galleries: Record<GalleryId, { title: string; lede: string; items: 
       { src: "/wayra/unidades/u-04.webp", caption: "U_04", alt: "Ambientación U_04" },
       { src: "/wayra/unidades/u-05.webp", caption: "U_05", alt: "Ambientación U_05" },
       { src: "/wayra/unidades/u-06.webp", caption: "U_06", alt: "Ambientación U_06" },
+      {
+        src: "/wayra/unidades/u-07.webp",
+        caption: "U_07 · provisorio",
+        alt: "U_07 provisoria: mismo living que U_06, a reemplazar",
+      },
       { src: "/wayra/unidades/u-08.webp", caption: "U_08", alt: "Ambientación U_08" },
       { src: "/wayra/unidades/u-09.webp", caption: "U_09", alt: "Ambientación U_09" },
       { src: "/wayra/unidades/u-10.webp", caption: "U_10", alt: "Ambientación U_10" },
