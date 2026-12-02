@@ -531,6 +531,21 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
               <Chevron dir="right" />
             </button>
           </div>
+          <div className="ph-enter-pop">
+            <span className="ph-enter-dot" aria-hidden="true" />
+            <div className="ph-enter-card">
+              <p>Wayra Boulevard</p>
+              <button
+                className="ph-enter-go"
+                type="button"
+                data-testid="wayra-exterior-ingresar"
+                disabled={busy}
+                onClick={() => goSection({ name: "plantas" })}
+              >
+                Ingresar
+              </button>
+            </div>
+          </div>
         </>
       ) : null}
 
