@@ -49,7 +49,7 @@ export function Plantas({
   }, [q, floor.piso])
   return (
     <section className="ph-stage" data-testid="wayra-plantas" aria-label="Plantas">
-      <p className="ph-floatchip">{floor.label}</p>
+      <p className="ph-floatchip">{floor.piso ? `Planta ${floor.short === "PB" ? "baja" : floor.short}` : "Subsuelo"}</p>
       <div className="ph-mode" role="group" aria-label="Tipo de plano">
         <button type="button" aria-pressed={view === "3d"} disabled={!floor.plan3d} onClick={() => onMode("3d")}>
           3D
@@ -85,11 +85,11 @@ export function Plantas({
               <div key={spot.id} className="ph-spot-wrap" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
                 <button
                   type="button"
-                  className={open || selectedId === spot.id ? "ph-spot is-on" : "ph-spot"}
+                  className={selectedId === spot.id ? "ph-spot is-on" : "ph-spot"}
                   data-testid={`wayra-unit-${spot.id}`}
                   onClick={(event) => {
                     event.stopPropagation()
-                    setPicked(open ? null : spot.id)
+                    setPicked((current) => (current === spot.id ? null : spot.id))
                   }}
                 >
                   {spot.id}
@@ -102,7 +102,7 @@ export function Plantas({
       </div>
 
       <div className="ph-levels" role="tablist" aria-label="Pisos">
-        {wayraFloors.map((item) => (
+        {[...wayraFloors].reverse().map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={item.id === floor.id} onClick={() => { setPicked(null); onFloor(item.id) }}>
             {item.short}
           </button>
@@ -146,7 +146,7 @@ function UnitEnter({ unit, onEnter }: { unit: WayraUnit; onEnter: () => void }) 
       <span>{tipologiaLabel(unit.tipologia)}</span>
       <span>{formatM2(unit.total)} m²</span>
       {showAvailabilityColors && unit.estado ? <span>{unit.estado}</span> : null}
-      <button className="ph-ingresar" type="button" data-testid={`wayra-ingresar-${unit.id}`} onClick={onEnter}>
+      <button className="ph-bronze" type="button" data-testid={`wayra-ingresar-${unit.id}`} onClick={onEnter}>
         Ingresar
       </button>
     </div>

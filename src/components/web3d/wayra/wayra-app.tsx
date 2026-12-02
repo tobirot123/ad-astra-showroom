@@ -22,6 +22,19 @@ import {
 import { floorForPiso, showAvailabilityColors, wayraUnitsById, whatsappProjectLink } from "@/lib/wayra/units"
 import { ContactPanel } from "./contact-panel"
 import { Gallery } from "./gallery"
+import {
+  BackIcon,
+  Chevron,
+  CloseIcon,
+  FullIcon,
+  GridIcon,
+  ImageIcon,
+  MenuGlyph,
+  MenuIcon,
+  PinIcon,
+  WhatsIcon,
+  toggleFullscreen,
+} from "./icons"
 import { Lightbox } from "./lightbox"
 import { LocationMap } from "./location-map"
 import { MediaStage, type MediaHandle } from "./media-stage"
@@ -37,57 +50,6 @@ type Scene =
   | { name: "contacto" }
 
 type LightState = { items: GalleryItem[]; index: number }
-
-function MenuIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function WhatsIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M12 3.2A8.7 8.7 0 0 0 4.6 16.3L3.4 20.6l4.4-1.2A8.8 8.8 0 1 0 12 3.2Zm4.8 12.3c-.2.6-1.2 1.1-1.7 1.1-.4.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.6-1.1-4.3-3.8-4.4-4-.1-.2-1-1.3-1-2.5s.6-1.8.9-2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .5.4.2.6.7 2 .7 2.1.1.1 0 .3-.1.4l-.3.4c-.1.1-.2.3-.1.5.2.3.7 1.2 1.6 1.9 1.1.9 2 .1 2.2 1 .1.1.2.3.4.2l.6-.3c.2-.1.4-.1.5 0 .2.1 1.3.6 1.5.7.2.1.3.2.4.3.1.3 0 .7-.2 1.1Z"
-      />
-    </svg>
-  )
-}
-
-function MenuGlyph({ id }: { id: string }) {
-  const paths: Record<string, string> = {
-    intro: "M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-5v-5H10v5H5a1 1 0 0 1-1-1v-7.5Z",
-    edificio: "M4 20V9l8-5 8 5v11H4Zm5-2h2v-3H9v3Zm4 0h2v-6h-2v6Z",
-    plantas: "M5 4h14v6H5V4Zm0 8h6v8H5v-8Zm8 0h6v8h-6v-8Z",
-    galeria: "M4 6h16v12H4V6Zm2 2v8h12V8H6Zm2 6 2.2-2.8 1.6 2 2.2-3 3 3.8H8Z",
-    amenities: "M12 3.5 14 8h4.8l-3.9 2.9 1.5 4.6L12 12.8 7.6 15.5 9.1 11 5.2 8H10L12 3.5Z",
-    ubicacion: "M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Zm0-8.2A1.8 1.8 0 1 1 12 9a1.8 1.8 0 0 1 0 3.8Z",
-    contacto: "M7 4h3l1.2 3-1.8 1.1a12 12 0 0 0 5.5 5.5L16 12l3 1.2V17a2 2 0 0 1-2.2 2A15 15 0 0 1 5 6.2 2 2 0 0 1 7 4Z",
-  }
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={paths[id] ?? paths.intro} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function Chevron({ dir }: { dir: "left" | "right" }) {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-      <path
-        d={dir === "left" ? "M14.5 5.5 8 12l6.5 6.5" : "M9.5 5.5 16 12l-6.5 6.5"}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
 
 const MENU: { id: string; label: string; scene: Scene }[] = [
   { id: "intro", label: "Intro", scene: { name: "spin" } },
@@ -469,7 +431,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
   const unit = activeUnit ? wayraUnitsById[activeUnit] : null
 
   return (
-    <main className={showAvailabilityColors ? "wy is-availability" : "wy"} data-testid="wayra-app" data-stop={stop}>
+    <main className={["wy", showAvailabilityColors ? "is-availability" : "", unit ? "is-sheet" : ""].filter(Boolean).join(" ")} data-testid="wayra-app" data-stop={stop}>
       <MediaStage ref={stageRef} label={label} lift={phase === "room"} />
 
       {!revealed ? (
@@ -484,15 +446,18 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
               onLoad={preloadIntro}
             />
           </picture>
-          <button className="ph-round bronze" type="button" aria-label="Menú" onClick={() => setMenuOpen(true)}>
+          <button className="ph-round bronze menu" type="button" aria-label="Menú" onClick={() => setMenuOpen(true)}>
             <MenuIcon />
+          </button>
+          <button className="ph-round dark full" type="button" aria-label="Pantalla completa" onClick={toggleFullscreen}>
+            <FullIcon />
           </button>
           <div className="ph-cover-center">
             <img className="ph-cover-logo" src="/wayra/logo/wayra-wordmark-white.png" alt="Wayra Boulevard" />
-            <button className="ph-ingresar" type="button" data-testid="wayra-ingresar" onClick={() => void entrar()}>
-              Ingresar
-            </button>
           </div>
+          <button className="ph-ingresar" type="button" data-testid="wayra-ingresar" onClick={() => void entrar()}>
+            Entrar
+          </button>
         </section>
       ) : null}
 
@@ -503,22 +468,39 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
               <MenuIcon />
             </button>
             <button className="ph-round dark" type="button" aria-label="Volver" onClick={back}>
-              <Chevron dir="left" />
+              <BackIcon />
+            </button>
+            <button className="ph-round light ph-grid" type="button" aria-label="Plantas" disabled={busy} onClick={() => goSection({ name: "plantas" })}>
+              <GridIcon />
             </button>
           </div>
-          {phase === "room" && (scene.name === "spin" || scene.name === "top") ? (
-            <div className="ph-top-right">
-              <button className="ph-pill" type="button" aria-pressed={scene.name === "top"} disabled={busy} onClick={() => void goTop()}>
-                Terraza
-              </button>
-              <button className="ph-pill" type="button" data-testid="wayra-ingresar-plantas" disabled={busy} onClick={() => goSection({ name: "plantas" })}>
-                Ingresar
-              </button>
-              <button className="ph-pill" type="button" disabled={busy} onClick={() => goSection({ name: "gallery", id: "exteriores" })}>
-                Galería
-              </button>
-            </div>
-          ) : null}
+          <div className="ph-top-right">
+            {phase === "room" && (scene.name === "spin" || scene.name === "top") ? (
+              <>
+                <button className="ph-pill" type="button" aria-pressed={scene.name === "top"} disabled={busy} onClick={() => void goTop()}>
+                  Terraza
+                </button>
+                <button className="ph-pill" type="button" data-testid="wayra-ingresar-plantas" disabled={busy} onClick={() => goSection({ name: "plantas" })}>
+                  Ver Plantas
+                </button>
+                <button className="ph-pill" type="button" disabled={busy} onClick={() => goSection({ name: "gallery", id: "exteriores" })}>
+                  Galería
+                </button>
+                <button className="ph-round light ph-ico" type="button" aria-label="Terraza" disabled={busy} onClick={() => void goTop()}>
+                  <PinIcon />
+                </button>
+                <button className="ph-round light ph-ico" type="button" aria-label="Ver Plantas" disabled={busy} onClick={() => goSection({ name: "plantas" })}>
+                  <GridIcon />
+                </button>
+                <button className="ph-round light ph-ico" type="button" aria-label="Galería" disabled={busy} onClick={() => goSection({ name: "gallery", id: "exteriores" })}>
+                  <ImageIcon />
+                </button>
+              </>
+            ) : null}
+            <button className="ph-round dark" type="button" aria-label="Pantalla completa" onClick={toggleFullscreen}>
+              <FullIcon />
+            </button>
+          </div>
         </header>
       ) : null}
 
@@ -544,10 +526,10 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
             <button className="ph-arrow left" type="button" aria-label="Girar a la izquierda" disabled={busy} onClick={() => void go("left")}>
               <Chevron dir="left" />
             </button>
+            <span className="ph-giro">Giro 360</span>
             <button className="ph-arrow right" type="button" aria-label="Girar a la derecha" disabled={busy} onClick={() => void go("right")}>
               <Chevron dir="right" />
             </button>
-            <span className="ph-giro">Giro</span>
           </div>
         </>
       ) : null}
@@ -577,11 +559,9 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
         <>
           <button className="ph-scrim" type="button" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />
           <aside className="ph-menu" data-testid="wayra-menu">
-            <div className="ph-menu-top">
-              <button className="ph-menu-x" type="button" aria-label="Cerrar" onClick={() => setMenuOpen(false)}>
-                ×
-              </button>
-            </div>
+            <button className="ph-menu-x" type="button" aria-label="Cerrar" onClick={() => setMenuOpen(false)}>
+              <CloseIcon />
+            </button>
             <img className="ph-menu-logo" src="/wayra/logo/wayra-wordmark.png" alt="Wayra Boulevard" />
             <nav>
               {MENU.map((item) => (
@@ -597,10 +577,10 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
               ))}
             </nav>
             <div className="ph-menu-foot">
-              <a href={whatsappProjectLink()} target="_blank" rel="noreferrer" aria-label="WhatsApp">
+              <a className="ph-round light" href={whatsappProjectLink()} target="_blank" rel="noreferrer" aria-label="WhatsApp">
                 <WhatsIcon />
               </a>
-              <span>Wayra Boulevard</span>
+              <span>Gewin · Aisenson</span>
             </div>
           </aside>
         </>
