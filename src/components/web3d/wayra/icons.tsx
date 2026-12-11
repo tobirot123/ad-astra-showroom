@@ -76,6 +76,31 @@ export function PinIcon() {
   )
 }
 
+export function CubeIcon() {
+  return (
+    <Svg>
+      <g className="stroke">
+        <path d="M12.5 2.5L22 7.5L12.5 12.5L3 7.5L12.5 2.5Z" />
+        <path d="M3 7.5V17.5L12.5 22.5V12.5" />
+        <path d="M22 7.5V17.5L12.5 22.5" />
+      </g>
+    </Svg>
+  )
+}
+
+export function PlanIcon() {
+  return (
+    <Svg>
+      <g className="stroke">
+        <path d="M4 3H16L21 8V22H4V3Z" />
+        <path d="M16 3V8H21" />
+        <path d="M8 13H17" />
+        <path d="M8 17H14" />
+      </g>
+    </Svg>
+  )
+}
+
 export function ImageIcon() {
   return (
     <Svg>
@@ -94,6 +119,20 @@ export function Chevron({ dir }: { dir: "left" | "right" }) {
     <Svg>
       <g className="stroke">
         <path d={dir === "left" ? "M17 24L5 12.5L17 1" : "M7.5 24L19.5 12.5L7.5 1"} />
+      </g>
+    </Svg>
+  )
+}
+
+export function InstagramIcon() {
+  return (
+    <Svg>
+      <g className="stroke">
+        <path d="M17.4286 1H7.57143C3.94213 1 1 3.94213 1 7.57143V17.4286C1 21.0579 3.94213 24 7.57143 24H17.4286C21.0579 24 24 21.0579 24 17.4286V7.57143C24 3.94213 21.0579 1 17.4286 1Z" />
+        <path d="M12.5001 17.9763C15.5245 17.9763 17.9763 15.5245 17.9763 12.5001C17.9763 9.4757 15.5245 7.02393 12.5001 7.02393C9.4757 7.02393 7.02393 9.4757 7.02393 12.5001C7.02393 15.5245 9.4757 17.9763 12.5001 17.9763Z" />
+      </g>
+      <g className="fill">
+        <path d="M18.7725 4.68164C19.6236 4.68164 20.318 5.37595 20.318 6.2271C20.318 7.07824 19.6236 7.77255 18.7725 7.77255C17.9214 7.77255 17.2271 7.07824 17.2271 6.2271C17.2271 5.37595 17.9214 4.68164 18.7725 4.68164Z" />
       </g>
     </Svg>
   )

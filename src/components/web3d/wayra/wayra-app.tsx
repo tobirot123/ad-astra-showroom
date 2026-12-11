@@ -19,7 +19,7 @@ import {
   type HoldRef,
   type Stop,
 } from "@/lib/wayra/media"
-import { floorForPiso, showAvailabilityColors, wayraUnitsById, whatsappProjectLink } from "@/lib/wayra/units"
+import { floorForPiso, showAvailabilityColors, WAYRA_INSTAGRAM, wayraUnitsById, whatsappProjectLink } from "@/lib/wayra/units"
 import { ContactPanel } from "./contact-panel"
 import { Gallery } from "./gallery"
 import {
@@ -29,6 +29,7 @@ import {
   FullIcon,
   GridIcon,
   ImageIcon,
+  InstagramIcon,
   MenuGlyph,
   MenuIcon,
   PinIcon,
@@ -39,7 +40,7 @@ import { Lightbox } from "./lightbox"
 import { LocationMap } from "./location-map"
 import { MediaStage, type MediaHandle } from "./media-stage"
 import { Plantas } from "./plantas"
-import { UnitSheet } from "./unit-sheet"
+import { UnitView } from "./unit-view"
 
 type Scene =
   | { name: "spin" }
@@ -80,7 +81,6 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
   const [busy, setBusy] = useState(false)
   const [hint, setHint] = useState(!initialUnit)
   const [floorId, setFloorId] = useState(initialUnit ? floorForPiso(wayraUnitsById[initialUnit].piso).id : "PB")
-  const [planMode, setPlanMode] = useState<"2d" | "3d">("3d")
   const [activeUnit, setActiveUnit] = useState<string | null>(initialUnit)
   const [lightbox, setLightbox] = useState<LightState | null>(null)
   const [mobile, setMobile] = useState(false)
@@ -400,6 +400,11 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
 
   function back() {
     if (lockRef.current) return
+    if (activeUnit) {
+      selectUnit(null)
+      setScene({ name: "plantas" })
+      return
+    }
     if (sceneRef.current.name === "top") {
       void showSpin()
       return
@@ -431,7 +436,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
   const unit = activeUnit ? wayraUnitsById[activeUnit] : null
 
   return (
-    <main className={["wy", showAvailabilityColors ? "is-availability" : "", unit ? "is-sheet" : ""].filter(Boolean).join(" ")} data-testid="wayra-app" data-stop={stop}>
+    <main className={["wy", showAvailabilityColors ? "is-availability" : "", unit ? "is-unit" : ""].filter(Boolean).join(" ")} data-testid="wayra-app" data-stop={stop}>
       <MediaStage ref={stageRef} label={label} lift={phase === "room"} />
 
       {!revealed ? (
@@ -475,7 +480,11 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
             </button>
           </div>
           <div className="ph-top-right">
-            {phase === "room" && (scene.name === "spin" || scene.name === "top") ? (
+            {unit ? (
+              <button className="ph-pill" type="button" data-testid="wayra-cambiar-planta" onClick={() => selectUnit(null)}>
+                Cambiar planta
+              </button>
+            ) : phase === "room" && (scene.name === "spin" || scene.name === "top") ? (
               <>
                 <button className="ph-pill" type="button" aria-pressed={scene.name === "top"} disabled={busy} onClick={() => void goTop()}>
                   Terraza
@@ -556,15 +565,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
       ) : null}
 
       {phase === "room" && scene.name === "plantas" ? (
-        <Plantas
-          floorId={floorId}
-          mode={planMode}
-          selectedId={activeUnit}
-          onFloor={setFloorId}
-          onMode={setPlanMode}
-          onOpenUnit={openUnit}
-          onOpenPlan={(item) => setLightbox({ items: [item], index: 0 })}
-        />
+        <Plantas floorId={floorId} selectedId={activeUnit} onFloor={setFloorId} onOpenUnit={openUnit} />
       ) : null}
 
       {phase === "room" && scene.name === "ubicacion" ? <LocationMap /> : null}
@@ -592,21 +593,21 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
               ))}
             </nav>
             <div className="ph-menu-foot">
-              <a className="ph-round light" href={whatsappProjectLink()} target="_blank" rel="noreferrer" aria-label="WhatsApp">
-                <WhatsIcon />
-              </a>
+              <div className="ph-menu-social">
+                <a href={WAYRA_INSTAGRAM} target="_blank" rel="noreferrer" aria-label="Instagram">
+                  <InstagramIcon />
+                </a>
+                <a href={whatsappProjectLink()} target="_blank" rel="noreferrer" aria-label="WhatsApp">
+                  <WhatsIcon />
+                </a>
+              </div>
               <span>Gewin · Aisenson</span>
             </div>
           </aside>
         </>
       ) : null}
 
-      {unit ? (
-        <>
-          <button className="wy-sheet-back" type="button" aria-label="Cerrar ficha" onClick={() => selectUnit(null)} />
-          <UnitSheet unit={unit} onClose={() => selectUnit(null)} />
-        </>
-      ) : null}
+      {unit ? <UnitView unit={unit} onClose={() => selectUnit(null)} onSwitch={openUnit} /> : null}
       {lightbox ? (
         <Lightbox
           items={lightbox.items}

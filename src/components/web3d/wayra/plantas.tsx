@@ -1,83 +1,100 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import type { GalleryItem } from "@/lib/wayra/media"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Chevron } from "./icons"
 import { hotspotsFor } from "@/lib/wayra/hotspots"
 import {
   floorById,
-  floorForPiso,
   floorLabel,
   formatM2,
   showAvailabilityColors,
   tipologiaLabel,
   unitsOnFloor,
   wayraFloors,
-  wayraUnits,
   wayraUnitsById,
   type WayraUnit,
 } from "@/lib/wayra/units"
 
+const MIN_SCALE = 1
+const MAX_SCALE = 2.2
+
 export function Plantas({
   floorId,
-  mode,
   selectedId,
   onFloor,
-  onMode,
   onOpenUnit,
-  onOpenPlan,
 }: {
   floorId: string
-  mode: "2d" | "3d"
   selectedId: string | null
   onFloor: (id: string) => void
-  onMode: (mode: "2d" | "3d") => void
   onOpenUnit: (id: string) => void
-  onOpenPlan: (item: GalleryItem) => void
 }) {
-  const [query, setQuery] = useState("")
+  const frameRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ id: number; x: number; y: number; ox: number; oy: number } | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
+  const [collapsed, setCollapsed] = useState(false)
+  const [scale, setScale] = useState(1.12)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
   const floor = floorById(floorId)
-  const view = mode === "3d" && floor.plan3d ? "3d" : "2d"
-  const plan = view === "3d" && floor.plan3d ? floor.plan3d : floor.plan2d
+  const plan = floor.plan3d ?? floor.plan2d
   const units = unitsOnFloor(floor.piso)
-  const q = query.trim().toLowerCase()
-  const visible = useMemo(() => (q ? units.filter((unit) => matches(unit, q)) : units), [units, q])
-  const spots = useMemo(() => (view === "3d" ? hotspotsFor(floor.piso ?? "", visible.map((unit) => unit.id)) : []), [view, floor.piso, visible])
-  const elsewhere = useMemo(() => {
-    if (!q) return []
-    return wayraUnits.filter((unit) => unit.piso !== floor.piso && matches(unit, q)).slice(0, 4)
-  }, [q, floor.piso])
-  return (
-    <section className="ph-stage" data-testid="wayra-plantas" aria-label="Plantas">
-      <p className="ph-floatchip">{floor.piso ? `Planta ${floor.short === "PB" ? "baja" : floor.short}` : "Subsuelo"}</p>
-      <div className="ph-mode" role="group" aria-label="Tipo de plano">
-        <button type="button" aria-pressed={view === "3d"} disabled={!floor.plan3d} onClick={() => onMode("3d")}>
-          3D
-        </button>
-        <button type="button" aria-pressed={view === "2d"} onClick={() => onMode("2d")}>
-          2D
-        </button>
-      </div>
-      <label className="ph-search">
-        <span className="sr-only">Buscar unidad</span>
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar 401 o LC01"
-          autoComplete="off"
-        />
-      </label>
+  const spots = useMemo(
+    () => (floor.plan3d ? hotspotsFor(floor.piso ?? "", units.map((unit) => unit.id)) : []),
+    [floor.plan3d, floor.piso, units],
+  )
 
-      <div className="ph-plate-frame">
-        <div className="ph-plate">
-          <button
-            className="ph-plate-zoom"
-            type="button"
-            aria-label={`Ampliar ${floor.label}`}
-            onClick={() => onOpenPlan({ src: plan, caption: `${floor.label} · ${view.toUpperCase()}`, alt: `Plano ${floor.label}` })}
-          >
-            <img className={view === "3d" ? "is-3d" : "is-2d"} data-testid="wayra-plan" src={plan} alt={`Plano ${floor.label}`} />
-          </button>
+  useEffect(() => {
+    setPicked(null)
+    setScale(floor.plan3d ? 1.12 : 1.05)
+    setPan({ x: 0, y: 0 })
+  }, [floor.id, floor.plan3d])
+
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!frame) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * (event.deltaY < 0 ? 1.08 : 0.92)))
+      setScale(next)
+    }
+    frame.addEventListener("wheel", onWheel, { passive: false })
+    return () => frame.removeEventListener("wheel", onWheel)
+  }, [scale])
+
+  const chip = floor.piso ? `Planta ${floor.short === "PB" ? "baja" : floor.short}` : "Planta SS"
+
+  return (
+    <section
+      className={floor.plan3d ? "ph-stage is-studio" : "ph-stage is-paper"}
+      data-testid="wayra-plantas"
+      data-floor={floor.id}
+      aria-label="Plantas"
+    >
+      <p className="ph-floatchip">{chip}</p>
+
+      <div
+        ref={frameRef}
+        className={collapsed ? "ph-plate-frame is-wide" : "ph-plate-frame"}
+        onPointerDown={(event) => {
+          if (event.button !== 0) return
+          if ((event.target as HTMLElement).closest("button, a")) return
+          event.currentTarget.setPointerCapture(event.pointerId)
+          drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, ox: pan.x, oy: pan.y }
+        }}
+        onPointerMove={(event) => {
+          const current = drag.current
+          if (!current || current.id !== event.pointerId) return
+          setPan({
+            x: current.ox + (event.clientX - current.x),
+            y: current.oy + (event.clientY - current.y),
+          })
+        }}
+        onPointerUp={() => {
+          drag.current = null
+        }}
+      >
+        <div className="ph-plate" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}>
+          <img data-testid="wayra-plan" src={plan} alt={`Plano ${floor.label}`} draggable={false} />
           {spots.map((spot) => {
             const unit = wayraUnitsById[spot.id]
             const open = picked === spot.id
@@ -85,7 +102,7 @@ export function Plantas({
               <div key={spot.id} className="ph-spot-wrap" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
                 <button
                   type="button"
-                  className={selectedId === spot.id ? "ph-spot is-on" : "ph-spot"}
+                  className={selectedId === spot.id || open ? "ph-spot is-on" : "ph-spot"}
                   data-testid={`wayra-unit-${spot.id}`}
                   onClick={(event) => {
                     event.stopPropagation()
@@ -94,56 +111,50 @@ export function Plantas({
                 >
                   {spot.id}
                 </button>
-                {open && unit ? <UnitEnter unit={unit} onEnter={() => onOpenUnit(unit.id)} /> : null}
+                {open && unit ? (
+                  <UnitEnter unit={unit} above={spot.y > 58} onEnter={() => onOpenUnit(unit.id)} />
+                ) : null}
               </div>
             )
           })}
         </div>
       </div>
 
-      <div className="ph-levels" role="tablist" aria-label="Pisos">
-        {[...wayraFloors].reverse().map((item) => (
-          <button key={item.id} type="button" role="tab" aria-selected={item.id === floor.id} onClick={() => { setPicked(null); onFloor(item.id) }}>
-            {item.short}
-          </button>
-        ))}
-      </div>
-
-      {!floor.plan3d ? <p className="ph-note">El subsuelo está solo en 2D.</p> : null}
-      {elsewhere.length > 0 ? (
-        <div className="ph-elsewhere">
-          {elsewhere.map((unit) => (
-            <button key={unit.id} type="button" className="ph-unit-pill" onClick={() => onFloor(floorForPiso(unit.piso).id)}>
-              {unit.id} · {floorLabel(unit.piso)}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {visible.length > 0 ? (
-        <div className={view === "3d" ? "ph-unit-row ph-unit-row-mobile" : "ph-unit-row"}>
-          {visible.map((unit) => (
+      <div className={collapsed ? "ph-levels is-collapsed" : "ph-levels"} role="tablist" aria-label="Pisos">
+        <button
+          className="ph-levels-collapse"
+          type="button"
+          aria-label={collapsed ? "Mostrar pisos" : "Ocultar pisos"}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          <Chevron dir={collapsed ? "left" : "right"} />
+        </button>
+        <div className="ph-levels-list">
+          {[...wayraFloors].reverse().map((item) => (
             <button
-              key={unit.id}
+              key={item.id}
               type="button"
-              className="ph-unit-pill"
-              data-testid={view === "3d" ? undefined : `wayra-unit-${unit.id}`}
-              onClick={() => onOpenUnit(unit.id)}
+              role="tab"
+              aria-selected={item.id === floor.id}
+              onClick={() => onFloor(item.id)}
             >
-              Ingresar {unit.id}
+              {item.short}
             </button>
           ))}
         </div>
-      ) : null}
+      </div>
     </section>
   )
 }
 
-function UnitEnter({ unit, onEnter }: { unit: WayraUnit; onEnter: () => void }) {
+function UnitEnter({ unit, above, onEnter }: { unit: WayraUnit; above: boolean; onEnter: () => void }) {
   return (
-    <div className="ph-pop" role="dialog" aria-label={unit.id}>
+    <div className={above ? "ph-pop is-above" : "ph-pop"} role="dialog" aria-label={unit.id}>
       <strong>{unit.id}</strong>
-      <span>{tipologiaLabel(unit.tipologia)}</span>
+      <span>
+        {tipologiaLabel(unit.tipologia)} · {floorLabel(unit.piso)}
+      </span>
       <span>{formatM2(unit.total)} m²</span>
       {showAvailabilityColors && unit.estado ? <span>{unit.estado}</span> : null}
       <button className="ph-bronze" type="button" data-testid={`wayra-ingresar-${unit.id}`} onClick={onEnter}>
@@ -151,8 +162,4 @@ function UnitEnter({ unit, onEnter }: { unit: WayraUnit; onEnter: () => void }) 
       </button>
     </div>
   )
-}
-
-function matches(unit: WayraUnit, q: string) {
-  return unit.id.toLowerCase().includes(q) || tipologiaLabel(unit.tipologia).toLowerCase().includes(q)
 }

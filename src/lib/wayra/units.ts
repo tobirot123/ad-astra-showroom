@@ -213,13 +213,14 @@ export function referenceRender(unit: WayraUnit) {
   }
 }
 
+export const WAYRA_INSTAGRAM = "https://www.instagram.com/gewinrealestate/?hl=es"
+
 export function whatsappLink(unit: WayraUnit) {
   const noun = unit.tipo === "local" ? `el local ${unit.id}` : `la unidad ${unit.id}`
   const text = `Hola, quiero consultar por ${noun} de Wayra Boulevard.`
-  return `https://wa.me/${WAYRA_WHATSAPP}?text=${encodeURIComponent(text)}`
+  return `https://api.whatsapp.com/send/?phone=${WAYRA_WHATSAPP}&text=${encodeURIComponent(text)}&type=phone_number&app_absent=0`
 }
 
 export function whatsappProjectLink() {
-  const text = "Hola, quiero información sobre Wayra Boulevard."
-  return `https://wa.me/${WAYRA_WHATSAPP}?text=${encodeURIComponent(text)}`
+  return "https://api.whatsapp.com/send/?phone=5491126935384&text=Hola%2C+me+gustar%C3%ADa+recibir+m%C3%A1s+informaci%C3%B3n+de+Gewin&type=phone_number&app_absent=0"
 }
