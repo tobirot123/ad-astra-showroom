@@ -86,6 +86,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
   const [mobile, setMobile] = useState(false)
   const [warm, setWarm] = useState<string[]>([])
 
+  const backToRef = useRef<Scene>({ name: "spin" })
   const sceneRef = useRef(scene)
   const phaseRef = useRef(phase)
   const busyRef = useRef(busy)
@@ -394,27 +395,45 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
       void entrar()
       return
     }
-    if (next.name === "spin") void showSpin()
-    else setScene(next)
+    const current = sceneRef.current
+    if (next.name !== "spin" && next.name !== current.name) {
+      if (current.name === "plantas" || unitRef.current) backToRef.current = { name: "plantas" }
+      else if (current.name === "spin" || current.name === "top") backToRef.current = { name: "spin" }
+    }
+    if (next.name === "spin") {
+      selectUnit(null)
+      void showSpin()
+      return
+    }
+    if (next.name !== "plantas") selectUnit(null)
+    setScene(next)
   }
 
   function back() {
     if (lockRef.current) return
-    if (activeUnit) {
+    if (lightRef.current) {
+      setLightbox(null)
+      return
+    }
+    if (unitRef.current && sceneRef.current.name === "plantas") {
       selectUnit(null)
+      return
+    }
+    const current = sceneRef.current
+    if (current.name === "spin") {
+      setRevealed(false)
+      setPhase("cover")
+      return
+    }
+    if (current.name === "plantas" || current.name === "top") {
+      void showSpin()
+      return
+    }
+    if (backToRef.current.name === "plantas") {
       setScene({ name: "plantas" })
       return
     }
-    if (sceneRef.current.name === "top") {
-      void showSpin()
-      return
-    }
-    if (sceneRef.current.name !== "spin") {
-      void showSpin()
-      return
-    }
-    setRevealed(false)
-    setPhase("cover")
+    void showSpin()
   }
 
   const menuCurrent =
@@ -472,10 +491,23 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
             <button className="ph-round bronze" type="button" aria-label="Menú" onClick={() => setMenuOpen(true)}>
               <MenuIcon />
             </button>
-            <button className="ph-round dark" type="button" aria-label="Volver" onClick={back}>
+            <button className="ph-round dark" type="button" aria-label="Volver" data-testid="wayra-back" onClick={back}>
               <BackIcon />
             </button>
-            <button className="ph-round light ph-grid" type="button" aria-label="Plantas" disabled={busy} onClick={() => goSection({ name: "plantas" })}>
+            <button
+              className="ph-round light ph-grid"
+              type="button"
+              aria-label="Plantas"
+              disabled={busy}
+              onClick={() => {
+                if (unit) {
+                  selectUnit(null)
+                  setScene({ name: "plantas" })
+                  return
+                }
+                goSection({ name: "plantas" })
+              }}
+            >
               <GridIcon />
             </button>
           </div>
@@ -607,7 +639,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
         </>
       ) : null}
 
-      {unit ? <UnitView unit={unit} onClose={() => selectUnit(null)} onSwitch={openUnit} /> : null}
+      {phase === "room" && scene.name === "plantas" && unit ? <UnitView unit={unit} onClose={() => selectUnit(null)} /> : null}
       {lightbox ? (
         <Lightbox
           items={lightbox.items}

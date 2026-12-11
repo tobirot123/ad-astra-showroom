@@ -1,8 +1,8 @@
 "use client"
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react"
-import { Chevron, CubeIcon, GridIcon, ImageIcon, PlanIcon, WhatsIcon } from "./icons"
-import { hotspotsFor } from "@/lib/wayra/hotspots"
+import { Chevron, CubeIcon, ImageIcon, PlanIcon, WhatsIcon } from "./icons"
+import { unitPlan } from "@/lib/wayra/unit-plans"
 import {
   areaRows,
   floorForPiso,
@@ -12,7 +12,6 @@ import {
   showAvailabilityColors,
   statusLabel,
   tipologiaLabel,
-  unitsOnFloor,
   WAYRA_PHONE,
   WAYRA_WHATSAPP,
   whatsappLink,
@@ -24,50 +23,50 @@ type FormatId = "gallery" | "3d" | "2d"
 const MIN_SCALE = 1
 const MAX_SCALE = 2.8
 
-export function UnitView({
-  unit,
-  onClose,
-  onSwitch,
-}: {
-  unit: WayraUnit
-  onClose: () => void
-  onSwitch: (id: string) => void
-}) {
+export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => void }) {
   const floor = floorForPiso(unit.piso)
+  const plan = unitPlan(unit.id)
   const render = referenceRender(unit)
   const formats = useMemo(() => {
     const list: { id: FormatId; label: string }[] = []
     if (render.src) list.push({ id: "gallery", label: "Galería" })
-    if (floor.plan3d) list.push({ id: "3d", label: "Planta 3D" })
-    if (floor.plan2d) list.push({ id: "2d", label: "Planos" })
+    if (plan?.plan3d) list.push({ id: "3d", label: "Planta 3D" })
+    if (plan?.plan2d) list.push({ id: "2d", label: "Planos" })
     return list
-  }, [floor.plan2d, floor.plan3d, render.src])
-  const [format, setFormat] = useState<FormatId>(floor.plan3d ? "3d" : floor.plan2d ? "2d" : "gallery")
+  }, [plan?.plan2d, plan?.plan3d, render.src])
+  const [format, setFormat] = useState<FormatId>(plan?.plan3d ? "3d" : plan?.plan2d ? "2d" : "gallery")
   const [collapsed, setCollapsed] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [askOpen, setAskOpen] = useState(false)
+  const frameRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; x: number; y: number; ox: number; oy: number } | null>(null)
   const [scale, setScale] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
 
-  const spots = useMemo(() => {
-    if (format === "gallery") return []
-    const ids = unitsOnFloor(floor.piso).map((item) => item.id)
-    return hotspotsFor(floor.piso ?? "", ids)
-  }, [floor.piso, format])
-
   useEffect(() => {
-    setFormat(floor.plan3d ? "3d" : floor.plan2d ? "2d" : "gallery")
+    setFormat(plan?.plan3d ? "3d" : plan?.plan2d ? "2d" : "gallery")
     setAskOpen(false)
     setSheetOpen(false)
-  }, [unit.id, floor.plan2d, floor.plan3d])
+  }, [unit.id, plan?.plan2d, plan?.plan3d])
 
   useEffect(() => {
     setScale(1)
     setPan({ x: 0, y: 0 })
   }, [format, unit.id])
 
-  const planSrc = format === "2d" ? floor.plan2d : floor.plan3d
+  const planSrc = format === "2d" ? plan?.plan2d : format === "3d" ? plan?.plan3d : null
+  const pin = format === "3d" ? plan?.markerInPlan3d : null
+
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!frame || format === "gallery") return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      setScale((current) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, current * (event.deltaY < 0 ? 1.08 : 0.92))))
+    }
+    frame.addEventListener("wheel", onWheel, { passive: false })
+    return () => frame.removeEventListener("wheel", onWheel)
+  }, [format, unit.id])
   const chip = `Planta ${floor.short === "PB" ? "baja" : floor.short}`
   const surfaces = areaRows(unit).map((row) => ({
     label: row.label === "Total" ? "Área total" : row.label,
@@ -96,6 +95,7 @@ export function UnitView({
           </div>
         ) : (
           <div
+            ref={frameRef}
             className="uv-plate-frame"
             onPointerDown={(event) => {
               if (event.button !== 0) return
@@ -111,37 +111,26 @@ export function UnitView({
             onPointerUp={() => {
               drag.current = null
             }}
-            onWheel={(event) => {
-              event.preventDefault()
-              setScale((current) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, current * (event.deltaY < 0 ? 1.08 : 0.92))))
-            }}
             onDoubleClick={() => {
               setScale(1)
               setPan({ x: 0, y: 0 })
             }}
           >
-            <div className={format === "2d" ? "uv-plate is-2d" : "uv-plate"} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}>
-              {planSrc ? <img src={planSrc} alt={`${format === "2d" ? "Plano" : "Planta 3D"}, ${floorLabel(unit.piso)}`} draggable={false} /> : null}
-              {spots.map((spot) => (
-                <button
-                  key={spot.id}
-                  type="button"
-                  className={spot.id === unit.id ? "ph-spot is-on" : "ph-spot"}
-                  style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-                  data-testid={`wayra-switch-${spot.id}`}
-                  onClick={() => onSwitch(spot.id)}
-                >
-                  {spot.id}
-                </button>
-              ))}
+            <div className="uv-fit" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}>
+              {planSrc ? (
+                <img
+                  src={planSrc}
+                  alt={`${format === "2d" ? "Plano" : "Planta 3D"} ${unit.id}, ${floorLabel(unit.piso)}`}
+                  draggable={false}
+                  data-testid="wayra-unit-plan"
+                />
+              ) : null}
+              {pin ? <i className="uv-pin" style={{ left: `${pin.x}%`, top: `${pin.y}%` }} /> : null}
             </div>
           </div>
         )}
 
         <p className="ph-floatchip uv-chip">{chip}</p>
-        <button className="ph-round light uv-grid" type="button" aria-label="Volver a la planta" onClick={onClose}>
-          <GridIcon />
-        </button>
 
         <div className="uv-drum" role="tablist" aria-label="Formatos">
           {formats.map((item) => (
@@ -153,7 +142,10 @@ export function UnitView({
         </div>
 
         <button className="uv-loc" type="button" onClick={onClose}>
-          <img src={floor.plan3d ?? floor.plan2d} alt="" />
+          <span className="uv-loc-frame">
+            <img src={floor.plan3d ?? floor.plan2d} alt="" />
+            {plan ? <i className="uv-loc-pin" style={{ left: `${plan.floorMarker.x}%`, top: `${plan.floorMarker.y}%` }} /> : null}
+          </span>
           <span>Ubicación en planta</span>
         </button>
       </div>
