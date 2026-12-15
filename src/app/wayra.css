@@ -977,7 +977,7 @@
   inset: 0;
   z-index: 5;
   display: flex;
-  background: #e7e6e4;
+  background: #ffffff;
 }
 .uv.is-2d { background: #ffffff; }
 .uv.is-gallery { background: #1d1d1d; }

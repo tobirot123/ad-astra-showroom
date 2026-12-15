@@ -131,6 +131,7 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
                   src={planSrc}
                   alt={`${format === "2d" ? "Plano" : "Planta 3D"} ${unit.id}, ${floorLabel(unit.piso)}`}
                   draggable={false}
+                  loading="lazy"
                   data-testid="wayra-unit-plan"
                 />
               ) : null}
