@@ -435,6 +435,10 @@
 }
 .ph-spot.is-on { background: var(--ph-ink); color: #fff; }
 .ph-spot.is-on::before { background: #fff; }
+.wy.is-availability .ph-spot.is-disponible::before { background: #12b76a; }
+.wy.is-availability .ph-spot.is-reservado::before { background: #b88a3a; }
+.wy.is-availability .ph-spot.is-vendido::before { background: #667085; }
+.wy.is-availability .ph-spot.is-on::before { background: #fff; }
 .ph-pop {
   position: absolute;
   left: 50%;

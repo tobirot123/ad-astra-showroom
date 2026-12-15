@@ -2,14 +2,17 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react"
 import { Chevron, CubeIcon, ImageIcon, PlanIcon, WhatsIcon } from "./icons"
+import { useCatalog } from "@/lib/catalog/context"
 import { unitPlan } from "@/lib/wayra/unit-plans"
 import {
   areaRows,
   floorForPiso,
   floorLabel,
   formatM2,
+  formatUsd,
   referenceRender,
   showAvailabilityColors,
+  showPrices,
   statusLabel,
   tipologiaLabel,
   WAYRA_PHONE,
@@ -25,6 +28,12 @@ const MAX_SCALE = 2.8
 
 export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => void }) {
   const floor = floorForPiso(unit.piso)
+  const catalog = useCatalog()
+  const colorsOn = catalog?.showAvailabilityColors ?? showAvailabilityColors
+  const pricesOn = catalog?.showPrices ?? showPrices
+  const live = catalog?.units[unit.id]
+  const estado = live?.estado ?? unit.estado
+  const precio = live?.precioUsd ?? unit.precioUsd
   const plan = unitPlan(unit.id)
   const render = referenceRender(unit)
   const formats = useMemo(() => {
@@ -158,8 +167,9 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
               <strong>{unit.id}</strong>
               <em>{tipologiaLabel(unit.tipologia)}</em>
             </span>
-            {showAvailabilityColors && unit.estado ? <b className="uv-status">{statusLabel(unit.estado)}</b> : null}
+            {colorsOn && estado ? <b className="uv-status" data-testid="wayra-unit-status">{statusLabel(estado)}</b> : null}
           </button>
+          {pricesOn && precio != null ? <p className="uv-price" data-testid="wayra-unit-price">{formatUsd(precio)}</p> : null}
           <a className="ph-bronze uv-cta" href={whatsappLink(unit)} target="_blank" rel="noreferrer" data-testid="wayra-unit-whatsapp">
             Consultar
           </a>

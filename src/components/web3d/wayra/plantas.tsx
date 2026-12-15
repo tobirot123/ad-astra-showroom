@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Chevron } from "./icons"
+import { useCatalog } from "@/lib/catalog/context"
 import { hotspotsFor } from "@/lib/wayra/hotspots"
 import {
   floorById,
@@ -62,6 +63,8 @@ export function Plantas({
   }, [scale])
 
   const chip = floor.piso ? `Planta ${floor.short === "PB" ? "baja" : floor.short}` : "Planta SS"
+  const catalog = useCatalog()
+  const colorsOn = catalog?.showAvailabilityColors ?? showAvailabilityColors
 
   return (
     <section
@@ -102,7 +105,8 @@ export function Plantas({
               <div key={spot.id} className="ph-spot-wrap" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
                 <button
                   type="button"
-                  className={selectedId === spot.id || open ? "ph-spot is-on" : "ph-spot"}
+                  className={["ph-spot", selectedId === spot.id || open ? "is-on" : "", colorsOn ? `is-${catalog?.units[spot.id]?.estado ?? wayraUnitsById[spot.id]?.estado ?? "disponible"}` : ""].filter(Boolean).join(" ")}
+                  data-estado={colorsOn ? (catalog?.units[spot.id]?.estado ?? "disponible") : undefined}
                   data-testid={`wayra-unit-${spot.id}`}
                   onClick={(event) => {
                     event.stopPropagation()
@@ -149,6 +153,10 @@ export function Plantas({
 }
 
 function UnitEnter({ unit, above, onEnter }: { unit: WayraUnit; above: boolean; onEnter: () => void }) {
+  const catalog = useCatalog()
+  const colorsOn = catalog?.showAvailabilityColors ?? showAvailabilityColors
+  const estado = catalog?.units[unit.id]?.estado ?? unit.estado
+  const label = estado === "reservado" ? "Reservado" : estado === "vendido" ? "Vendido" : estado === "disponible" ? "Disponible" : null
   return (
     <div className={above ? "ph-pop is-above" : "ph-pop"} role="dialog" aria-label={unit.id}>
       <strong>{unit.id}</strong>
@@ -156,7 +164,7 @@ function UnitEnter({ unit, above, onEnter }: { unit: WayraUnit; above: boolean; 
         {tipologiaLabel(unit.tipologia)} · {floorLabel(unit.piso)}
       </span>
       <span>{formatM2(unit.total)} m²</span>
-      {showAvailabilityColors && unit.estado ? <span>{unit.estado}</span> : null}
+      {colorsOn && label ? <span data-testid={`wayra-status-${unit.id}`}>{label}</span> : null}
       <button className="ph-bronze" type="button" data-testid={`wayra-ingresar-${unit.id}`} onClick={onEnter}>
         Ingresar
       </button>

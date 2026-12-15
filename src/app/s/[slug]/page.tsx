@@ -1,11 +1,15 @@
-import dynamic from "next/dynamic"
+import nextDynamic from "next/dynamic"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { CatalogProvider } from "@/lib/catalog/context"
+import { loadPublicProject } from "@/lib/catalog/public"
 import { havLotsByNumber } from "@/lib/demo/seed-hav"
 import { wayraUnitsById } from "@/lib/wayra/units"
 
-const HavApp = dynamic(() => import("@/components/web3d/hav-app").then((mod) => mod.HavApp))
-const WayraApp = dynamic(() => import("@/components/web3d/wayra/wayra-app").then((mod) => mod.WayraApp))
+export const dynamic = "force-dynamic"
+
+const HavApp = nextDynamic(() => import("@/components/web3d/hav-app").then((mod) => mod.HavApp))
+const WayraApp = nextDynamic(() => import("@/components/web3d/wayra/wayra-app").then((mod) => mod.WayraApp))
 
 export async function generateMetadata({
   params,
@@ -42,13 +46,23 @@ export default async function ShowroomPage({
   if (slug === "hav") {
     const parsed = query.lote ? Number(query.lote) : NaN
     const initialLote = Number.isInteger(parsed) && havLotsByNumber[parsed] ? parsed : null
-    return <HavApp initialLote={initialLote} />
+    const catalog = await loadPublicProject("hav")
+    return (
+      <CatalogProvider value={catalog}>
+        <HavApp initialLote={initialLote} />
+      </CatalogProvider>
+    )
   }
 
   if (slug === "wayra") {
     const requested = (query.unidad ?? "").toUpperCase()
     const initialUnit = wayraUnitsById[requested] ? requested : null
-    return <WayraApp initialUnit={initialUnit} />
+    const catalog = await loadPublicProject("wayra")
+    return (
+      <CatalogProvider value={catalog}>
+        <WayraApp initialUnit={initialUnit} />
+      </CatalogProvider>
+    )
   }
 
   notFound()

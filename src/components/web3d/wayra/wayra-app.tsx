@@ -19,6 +19,7 @@ import {
   type HoldRef,
   type Stop,
 } from "@/lib/wayra/media"
+import { useCatalog } from "@/lib/catalog/context"
 import { floorForPiso, showAvailabilityColors, WAYRA_INSTAGRAM, wayraUnitsById, whatsappProjectLink } from "@/lib/wayra/units"
 import { ContactPanel } from "./contact-panel"
 import { Gallery } from "./gallery"
@@ -453,9 +454,10 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
   }, [scene.name, stop])
 
   const unit = activeUnit ? wayraUnitsById[activeUnit] : null
+  const colorsOn = useCatalog()?.showAvailabilityColors ?? showAvailabilityColors
 
   return (
-    <main className={["wy", showAvailabilityColors ? "is-availability" : "", unit ? "is-unit" : ""].filter(Boolean).join(" ")} data-testid="wayra-app" data-stop={stop}>
+    <main className={["wy", colorsOn ? "is-availability" : "", unit ? "is-unit" : ""].filter(Boolean).join(" ")} data-testid="wayra-app" data-stop={stop}>
       <MediaStage ref={stageRef} label={label} lift={phase === "room"} />
 
       {!revealed ? (
