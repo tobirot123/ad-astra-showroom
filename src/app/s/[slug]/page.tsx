@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { CatalogProvider } from "@/lib/catalog/context"
 import { loadPublicProject } from "@/lib/catalog/public"
 import { havLotsByNumber } from "@/lib/demo/seed-hav"
-import { wayraUnitsById } from "@/lib/wayra/units"
+import { parseWayraQuery } from "@/lib/wayra/links"
 
 export const dynamic = "force-dynamic"
 
@@ -38,7 +38,7 @@ export default async function ShowroomPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ lote?: string; unidad?: string }>
+  searchParams: Promise<{ lote?: string; unidad?: string; vista?: string; angulo?: string; piso?: string; formato?: string }>
 }) {
   const { slug } = await params
   const query = await searchParams
@@ -55,12 +55,10 @@ export default async function ShowroomPage({
   }
 
   if (slug === "wayra") {
-    const requested = (query.unidad ?? "").toUpperCase()
-    const initialUnit = wayraUnitsById[requested] ? requested : null
     const catalog = await loadPublicProject("wayra")
     return (
       <CatalogProvider value={catalog}>
-        <WayraApp initialUnit={initialUnit} />
+        <WayraApp initial={parseWayraQuery(query)} />
       </CatalogProvider>
     )
   }

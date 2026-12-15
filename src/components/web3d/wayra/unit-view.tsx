@@ -5,6 +5,7 @@ import { Lightbox } from "./lightbox"
 import { Chevron, CubeIcon, ImageIcon, PlanIcon, WhatsIcon } from "./icons"
 import { useCatalog } from "@/lib/catalog/context"
 import { unitPlan } from "@/lib/wayra/unit-plans"
+import type { WayraFormat } from "@/lib/wayra/links"
 import {
   areaRows,
   floorForPiso,
@@ -22,12 +23,22 @@ import {
   type WayraUnit,
 } from "@/lib/wayra/units"
 
-type FormatId = "gallery" | "3d" | "2d"
+type FormatId = WayraFormat
 
 const MIN_SCALE = 1
 const MAX_SCALE = 2.8
 
-export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => void }) {
+export function UnitView({
+  unit,
+  onClose,
+  format,
+  onFormat,
+}: {
+  unit: WayraUnit
+  onClose: () => void
+  format: FormatId
+  onFormat: (format: FormatId) => void
+}) {
   const floor = floorForPiso(unit.piso)
   const catalog = useCatalog()
   const colorsOn = catalog?.showAvailabilityColors ?? showAvailabilityColors
@@ -46,7 +57,6 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
     if (plan?.plan2d) list.push({ id: "2d", label: "Planos" })
     return list
   }, [plan?.plan2d, plan?.plan3d, renders.length])
-  const [format, setFormat] = useState<FormatId>(plan?.plan3d ? "3d" : plan?.plan2d ? "2d" : "gallery")
   const [collapsed, setCollapsed] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [askOpen, setAskOpen] = useState(false)
@@ -56,7 +66,6 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
   const [pan, setPan] = useState({ x: 0, y: 0 })
 
   useEffect(() => {
-    setFormat(plan?.plan3d ? "3d" : plan?.plan2d ? "2d" : "gallery")
     setPhoto(0)
     setFull(false)
     setAskOpen(false)
@@ -147,7 +156,7 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
 
         <div className="uv-drum" role="tablist" aria-label="Formatos">
           {formats.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-pressed={format === item.id} data-testid={`wayra-format-${item.id}`} onClick={() => setFormat(item.id)}>
+            <button key={item.id} type="button" role="tab" aria-pressed={format === item.id} data-testid={`wayra-format-${item.id}`} onClick={() => onFormat(item.id)}>
               <span>{item.label}</span>
               <FormatIcon id={item.id} />
             </button>
@@ -180,7 +189,7 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
 
           <div className="uv-formats" role="tablist" aria-label="Formatos de la unidad">
             {formats.map((item) => (
-              <button key={item.id} type="button" aria-pressed={format === item.id} onClick={() => setFormat(item.id)}>
+              <button key={item.id} type="button" aria-pressed={format === item.id} onClick={() => onFormat(item.id)}>
                 <i>
                   <FormatIcon id={item.id} />
                 </i>

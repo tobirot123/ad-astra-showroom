@@ -19,6 +19,15 @@ import {
   type HoldRef,
   type Stop,
 } from "@/lib/wayra/media"
+import { ViewQr } from "@/components/web3d/view-qr"
+import {
+  coverQuery,
+  defaultFormat,
+  wayraPath,
+  wayraUrl,
+  type WayraFormat,
+  type WayraQuery,
+} from "@/lib/wayra/links"
 import { useCatalog } from "@/lib/catalog/context"
 import { floorForPiso, showAvailabilityColors, WAYRA_INSTAGRAM, wayraUnitsById, whatsappProjectLink } from "@/lib/wayra/units"
 import { ContactPanel } from "./contact-panel"
@@ -65,26 +74,68 @@ const MENU: { id: string; label: string; scene: Scene }[] = [
   { id: "contacto", label: "Contacto", scene: { name: "contacto" } },
 ]
 
-export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }) {
+function sceneOf(view: WayraQuery): Scene {
+  if (view.unit || view.scene === "plantas") return { name: "plantas" }
+  if (view.scene === "top") return { name: "top" }
+  if (view.scene === "galeria") return { name: "gallery", id: "exteriores" }
+  if (view.scene === "amenities") return { name: "gallery", id: "amenities" }
+  if (view.scene === "ubicacion") return { name: "ubicacion" }
+  if (view.scene === "contacto") return { name: "contacto" }
+  return { name: "spin" }
+}
+
+function holdOf(view: WayraQuery): HoldRef {
+  if (view.cover) return { kind: "intro", edge: "first" }
+  if (view.scene === "top") return { kind: "vuelo", edge: "last" }
+  if (view.scene === "spin" && view.stop === 120) return { kind: "clip", clip: "0-to-120", edge: "last" }
+  if (view.scene === "spin" && view.stop === 240) return { kind: "clip", clip: "120-to-240", edge: "last" }
+  return { kind: "intro", edge: "last" }
+}
+
+function queryOf(input: {
+  phase: "cover" | "intro" | "room"
+  revealed: boolean
+  scene: Scene
+  stop: Stop
+  floorId: string
+  unit: string | null
+  format: WayraFormat
+}): WayraQuery {
+  if (input.phase !== "room" || !input.revealed) return coverQuery()
+  const base = { cover: false as const, stop: input.stop, floorId: input.floorId, format: input.format }
+  if (input.unit) return { ...base, scene: "plantas", unit: input.unit }
+  if (input.scene.name === "spin") return { ...base, scene: "spin", unit: null }
+  if (input.scene.name === "top") return { ...base, scene: "top", unit: null }
+  if (input.scene.name === "gallery") return { ...base, scene: input.scene.id === "amenities" ? "amenities" : "galeria", unit: null }
+  if (input.scene.name === "plantas") return { ...base, scene: "plantas", unit: null }
+  if (input.scene.name === "ubicacion") return { ...base, scene: "ubicacion", unit: null }
+  return { ...base, scene: "contacto", unit: null }
+}
+
+export function WayraApp({ initial }: { initial?: WayraQuery }) {
+  const start = initial ?? coverQuery()
+  const opening = !start.cover
+  const startHold = holdOf(start)
   const stageRef = useRef<MediaHandle>(null)
   const lockRef = useRef(false)
-  const spinHoldRef = useRef<HoldRef>({ kind: "intro", edge: "last" })
-  const holdRef = useRef<HoldRef>({ kind: "intro", edge: initialUnit ? "last" : "first" })
-  const stopRef = useRef<Stop>(0)
+  const spinHoldRef = useRef<HoldRef>(start.scene === "spin" && opening ? startHold : { kind: "intro", edge: "last" })
+  const holdRef = useRef<HoldRef>(startHold)
+  const stopRef = useRef<Stop>(start.stop)
   const swipeRef = useRef<{ x: number; y: number; dragged: boolean } | null>(null)
   const introWarmRef = useRef<HTMLVideoElement | null>(null)
   const pendingScene = useRef<Scene | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const [phase, setPhase] = useState<"cover" | "intro" | "room">(initialUnit ? "room" : "cover")
-  const [revealed, setRevealed] = useState(Boolean(initialUnit))
-  const [scene, setScene] = useState<Scene>(initialUnit ? { name: "plantas" } : { name: "spin" })
-  const [stop, setStop] = useState<Stop>(0)
+  const [phase, setPhase] = useState<"cover" | "intro" | "room">(opening ? "room" : "cover")
+  const [revealed, setRevealed] = useState(opening)
+  const [scene, setScene] = useState<Scene>(sceneOf(start))
+  const [stop, setStop] = useState<Stop>(start.stop)
   const [hold, setHold] = useState<HoldRef>(holdRef.current)
   const [busy, setBusy] = useState(false)
-  const [hint, setHint] = useState(!initialUnit)
-  const [floorId, setFloorId] = useState(initialUnit ? floorForPiso(wayraUnitsById[initialUnit].piso).id : "PB")
-  const [activeUnit, setActiveUnit] = useState<string | null>(initialUnit)
+  const [hint, setHint] = useState(!opening)
+  const [floorId, setFloorId] = useState(start.floorId)
+  const [activeUnit, setActiveUnit] = useState<string | null>(start.unit)
+  const [format, setFormat] = useState<WayraFormat>(start.unit ? start.format : defaultFormat(start.unit ?? "101"))
   const [lightbox, setLightbox] = useState<LightState | null>(null)
   const [mobile, setMobile] = useState(false)
   const [gestureDrag, setGestureDrag] = useState(false)
@@ -124,13 +175,17 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
   }, [])
 
   useEffect(() => {
-    const ref = initialUnit
-      ? ({ kind: "intro", edge: "last" } as const)
-      : ({ kind: "intro", edge: "first" } as const)
-    void stageRef.current?.show(holdUrl(ref, isMobileNow()))
-    // The cover sits on top of the first frame. One shot, before Entrar.
+    void stageRef.current?.show(holdUrl(holdRef.current, isMobileNow()))
+    // The first frame is chosen from the URL. One shot, before the visitor moves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    const view = queryOf({ phase, revealed, scene, stop, floorId, unit: activeUnit, format })
+    const next = wayraPath(view)
+    const current = window.location.pathname + window.location.search
+    if (current !== next) window.history.replaceState(null, "", next)
+  }, [phase, revealed, scene, stop, floorId, activeUnit, format])
 
   useEffect(() => {
     if (busyRef.current || phaseRef.current === "intro") return
@@ -376,16 +431,13 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
 
   function selectUnit(id: string | null) {
     setActiveUnit(id)
-    const url = new URL(window.location.href)
-    if (id) url.searchParams.set("unidad", id)
-    else url.searchParams.delete("unidad")
-    window.history.replaceState(null, "", url.pathname + url.search)
   }
 
   function openUnit(id: string) {
     const unit = wayraUnitsById[id]
     if (!unit) return
     setFloorId(floorForPiso(unit.piso).id)
+    setFormat(defaultFormat(id))
     setScene({ name: "plantas" })
     selectUnit(id)
   }
@@ -543,6 +595,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
                 </button>
               </>
             ) : null}
+            {phase === "room" ? <ViewQr url={wayraUrl(queryOf({ phase, revealed, scene, stop, floorId, unit: activeUnit, format }))} testId="wayra-qr" /> : null}
             <button className="ph-round dark" type="button" aria-label="Pantalla completa" onClick={toggleFullscreen}>
               <FullIcon />
             </button>
@@ -650,7 +703,9 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
         </>
       ) : null}
 
-      {phase === "room" && scene.name === "plantas" && unit ? <UnitView unit={unit} onClose={() => selectUnit(null)} /> : null}
+      {phase === "room" && scene.name === "plantas" && unit ? (
+        <UnitView unit={unit} format={format} onFormat={setFormat} onClose={() => selectUnit(null)} />
+      ) : null}
       {lightbox ? (
         <Lightbox
           items={lightbox.items}

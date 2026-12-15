@@ -1,7 +1,17 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import QRCode from "qrcode";
+import { publicUrl } from "@/lib/showroom/links";
+import { wayraUnitUrl, type WayraFormat } from "@/lib/wayra/links";
 
-export async function buildPdf(input: { title: string; lines: string[]; url: string }): Promise<Uint8Array> {
+export async function buildPdf(input: {
+  title: string;
+  lines: string[];
+  /** Path or absolute URL of the screen. Rewritten to the public production origin. */
+  url: string;
+  /** When set, the QR opens this Wayra unit instead of `url`. */
+  unidad?: string;
+  formato?: WayraFormat;
+}): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([595, 842]);
   const font = await doc.embedFont(StandardFonts.TimesRoman);
@@ -16,9 +26,10 @@ export async function buildPdf(input: { title: string; lines: string[]; url: str
     y -= 20;
     if (y < 180) break;
   }
-  const png = await QRCode.toBuffer(input.url, { type: "png", width: 240, margin: 0 });
+  const href = input.unidad ? wayraUnitUrl(input.unidad, input.formato) : publicUrl(input.url);
+  const png = await QRCode.toBuffer(href, { type: "png", width: 240, margin: 0 });
   const image = await doc.embedPng(png);
   page.drawImage(image, { x: 400, y: 48, width: 140, height: 140 });
-  page.drawText("Escanea para abrir la unidad", { x: 48, y: 70, size: 10, font, color: rgb(0.4, 0.38, 0.34) });
+  page.drawText("Escanea para ver esta unidad en tu celular", { x: 48, y: 70, size: 10, font, color: rgb(0.4, 0.38, 0.34) });
   return doc.save();
 }
