@@ -1,6 +1,7 @@
 "use client"
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react"
+import { Lightbox } from "./lightbox"
 import { Chevron, CubeIcon, ImageIcon, PlanIcon, WhatsIcon } from "./icons"
 import { useCatalog } from "@/lib/catalog/context"
 import { unitPlan } from "@/lib/wayra/unit-plans"
@@ -10,7 +11,7 @@ import {
   floorLabel,
   formatM2,
   formatUsd,
-  referenceRender,
+  referenceGallery,
   showAvailabilityColors,
   showPrices,
   statusLabel,
@@ -35,14 +36,16 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
   const estado = live?.estado ?? unit.estado
   const precio = live?.precioUsd ?? unit.precioUsd
   const plan = unitPlan(unit.id)
-  const render = referenceRender(unit)
+  const renders = useMemo(() => referenceGallery(unit), [unit])
+  const [photo, setPhoto] = useState(0)
+  const [full, setFull] = useState(false)
   const formats = useMemo(() => {
     const list: { id: FormatId; label: string }[] = []
-    if (render.src) list.push({ id: "gallery", label: "Galería" })
+    if (renders.length) list.push({ id: "gallery", label: "Galería" })
     if (plan?.plan3d) list.push({ id: "3d", label: "Planta 3D" })
     if (plan?.plan2d) list.push({ id: "2d", label: "Planos" })
     return list
-  }, [plan?.plan2d, plan?.plan3d, render.src])
+  }, [plan?.plan2d, plan?.plan3d, renders.length])
   const [format, setFormat] = useState<FormatId>(plan?.plan3d ? "3d" : plan?.plan2d ? "2d" : "gallery")
   const [collapsed, setCollapsed] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -54,6 +57,8 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
 
   useEffect(() => {
     setFormat(plan?.plan3d ? "3d" : plan?.plan2d ? "2d" : "gallery")
+    setPhoto(0)
+    setFull(false)
     setAskOpen(false)
     setSheetOpen(false)
   }, [unit.id, plan?.plan2d, plan?.plan3d])
@@ -99,9 +104,7 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
     >
       <div className="uv-stage">
         {format === "gallery" ? (
-          <div className="uv-gallery">
-            <img src={render.src} alt={render.caption} />
-          </div>
+          <RenderReel images={renders} index={photo} onIndex={setPhoto} onOpen={() => setFull(true)} variant="stage" />
         ) : (
           <div
             ref={frameRef}
@@ -161,7 +164,7 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
       </div>
 
       <aside className="uv-panel">
-        <img className="uv-hero" src={render.src} alt={render.caption} />
+        <RenderReel images={renders} index={photo} onIndex={setPhoto} onOpen={() => setFull(true)} variant="hero" />
         <div className="uv-body">
           <button className="uv-id" type="button" onClick={() => setSheetOpen((open) => !open)}>
             <span>
@@ -223,7 +226,83 @@ export function UnitView({ unit, onClose }: { unit: WayraUnit; onClose: () => vo
       >
         <Chevron dir={collapsed ? "right" : "left"} />
       </button>
+      {full ? (
+        <Lightbox
+          items={renders.map((item) => ({ ...item, alt: item.caption }))}
+          index={photo}
+          onIndex={setPhoto}
+          onClose={() => setFull(false)}
+        />
+      ) : null}
     </section>
+  )
+}
+
+function RenderReel({
+  images,
+  index,
+  onIndex,
+  onOpen,
+  variant,
+}: {
+  images: { src: string; caption: string }[]
+  index: number
+  onIndex: (index: number) => void
+  onOpen: () => void
+  variant: "hero" | "stage"
+}) {
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const count = images.length
+  const current = images[index] ?? images[0]
+  if (!current) return null
+  const several = count > 1
+  const next = images[(index + 1) % count]
+
+  function step(dir: number) {
+    onIndex((index + dir + count) % count)
+  }
+
+  return (
+    <div
+      className={variant === "hero" ? "uv-hero" : "uv-gallery"}
+      data-testid={variant === "stage" ? "wayra-renders" : "wayra-hero-renders"}
+    >
+      <img
+        src={current.src}
+        alt={current.caption}
+        draggable={false}
+        loading={index === 0 ? "eager" : "lazy"}
+        onPointerDown={(event) => {
+          start.current = { x: event.clientX, y: event.clientY }
+        }}
+        onPointerUp={(event) => {
+          if (!start.current) return
+          const dx = event.clientX - start.current.x
+          const dy = event.clientY - start.current.y
+          start.current = null
+          if (several && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) {
+            step(dx < 0 ? 1 : -1)
+            return
+          }
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) onOpen()
+        }}
+      />
+      {several && next ? <img className="uv-preload" src={next.src} alt="" loading="lazy" /> : null}
+      {several ? (
+        <>
+          <button className="ph-arrow left" type="button" aria-label="Anterior" onClick={() => step(-1)}>
+            <Chevron dir="left" />
+          </button>
+          <button className="ph-arrow right" type="button" aria-label="Siguiente" onClick={() => step(1)}>
+            <Chevron dir="right" />
+          </button>
+          <p className="uv-render-count" data-testid="wayra-render-count">
+            {index + 1}/{count}
+          </p>
+          <p className="uv-render-note">{current.caption}</p>
+        </>
+      ) : null}
+    </div>
   )
 }
 

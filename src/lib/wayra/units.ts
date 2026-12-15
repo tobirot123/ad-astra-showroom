@@ -206,11 +206,39 @@ const REFERENCE_BY_TIPO: Record<string, string> = {
   "LOCAL COMERCIAL": "/wayra/exteriores/03-boulevard.webp",
 }
 
+/** u-07.webp is a provisional copy of u-06, so it is not a separate slide. */
+const U06 = "/wayra/unidades/u-06.webp"
+const U07 = "/wayra/unidades/u-07.webp"
+const INTERIOR_RENDERS = [
+  "/wayra/unidades/u-01.webp",
+  "/wayra/unidades/u-02.webp",
+  "/wayra/unidades/u-03.webp",
+  "/wayra/unidades/u-04.webp",
+  "/wayra/unidades/u-05.webp",
+  U06,
+  "/wayra/unidades/u-08.webp",
+  "/wayra/unidades/u-09.webp",
+  "/wayra/unidades/u-10.webp",
+]
+
+const CAVA_RENDER = "/wayra/unidades/cava.webp"
+
+export const REFERENCE_CAPTION = "Imágenes ilustrativas de referencia"
+
 export function referenceRender(unit: WayraUnit) {
   return {
     src: REFERENCE_BY_TIPO[unit.tipologia] ?? "/wayra/unidades/u-06.webp",
-    caption: unit.tipo === "local" ? "Boulevard y locales" : "Ambientación de referencia",
+    caption: unit.tipo === "local" ? "Boulevard y locales" : REFERENCE_CAPTION,
   }
+}
+
+/** Typology still first, then the other interiors once each, cava last. Shops stay on their single image. */
+export function referenceGallery(unit: WayraUnit) {
+  if (unit.tipo === "local") return [referenceRender(unit)]
+  const assigned = REFERENCE_BY_TIPO[unit.tipologia] ?? U06
+  const first = assigned === U07 ? U06 : assigned
+  const rest = INTERIOR_RENDERS.filter((src) => src !== first)
+  return [first, ...rest, CAVA_RENDER].map((src) => ({ src, caption: REFERENCE_CAPTION }))
 }
 
 export const WAYRA_INSTAGRAM = "https://www.instagram.com/gewinrealestate/?hl=es"
