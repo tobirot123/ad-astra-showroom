@@ -551,22 +551,6 @@ export function WayraApp({ initial }: { initial?: WayraQuery }) {
             <button className="ph-round dark" type="button" aria-label="Volver" data-testid="wayra-back" onClick={back}>
               <BackIcon />
             </button>
-            <button
-              className="ph-round light ph-grid"
-              type="button"
-              aria-label="Plantas"
-              disabled={busy}
-              onClick={() => {
-                if (unit) {
-                  selectUnit(null)
-                  setScene({ name: "plantas" })
-                  return
-                }
-                goSection({ name: "plantas" })
-              }}
-            >
-              <GridIcon />
-            </button>
           </div>
           <div className="ph-top-right">
             {unit ? (

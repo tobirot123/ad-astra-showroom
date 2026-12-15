@@ -873,8 +873,6 @@
 @media (max-width: 800px) {
   .ph-top-right .ph-pill { display: none; }
   .ph-top-right .ph-ico { display: grid; }
-  .ph-top-left .ph-grid { display: none; }
-  .wy.is-unit .ph-top-left .ph-grid,
   .wy.is-unit .ph-top-left .ph-round.dark { display: grid; }
   .ph-map-toggle { right: 12px; }
   .ph-spot { height: 18px; padding: 0 5px; font-size: 9px; line-height: 18px; }
