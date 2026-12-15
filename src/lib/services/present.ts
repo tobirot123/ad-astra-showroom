@@ -1,5 +1,6 @@
 import { computeMetrics, deltaPct, type MetricsSnapshot } from "@/lib/domain/metrics";
 import { can, canSeeLead } from "@/lib/domain/permissions";
+import { ephemeralStore } from "@/lib/demo/store";
 import type { Actor, Database, Project, Unit } from "@/lib/domain/types";
 import { cashPrice, financedQuote, hoursLeftLabel, pendingBadge, publicStatus } from "@/lib/services/engine";
 import { floorKey, isRealTour } from "@/lib/domain/showroom-flow";
@@ -380,7 +381,7 @@ export function buildBootstrap(db: Database, actor: Actor, now: Date, preferredS
     return true;
   });
   const project = projects.find((item) => item.slug === preferredSlug) ?? projects.find((item) => item.slug === "wayra") ?? projects[0];
-  if (!project) return { actor, projects: [], project: null };
+  if (!project) return { actor, projects: [], project: null, ephemeral: ephemeralStore() };
 
   const inProject = <T extends { project_id: string }>(rows: T[]) => rows.filter((r) => r.project_id === project.id);
   const floors = inProject(db.floors);
@@ -457,6 +458,7 @@ export function buildBootstrap(db: Database, actor: Actor, now: Date, preferredS
 
   return {
     actor,
+    ephemeral: ephemeralStore(),
     project,
     projects: projects.map((p) => ({
       id: p.id,

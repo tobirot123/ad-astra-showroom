@@ -1,4 +1,6 @@
+import havLotsJson from "@/lib/demo/hav-lots.json"
 import { withDb } from "@/lib/repo"
+import wayraUnitsJson from "@/lib/wayra/units.json"
 
 export type PublicEstado = "disponible" | "reservado" | "vendido"
 
@@ -15,9 +17,28 @@ export function toPublicEstado(estado: string | null | undefined): PublicEstado 
   return "disponible"
 }
 
+function seedCatalog(slug: string): PublicCatalog | null {
+  if (slug === "wayra") {
+    const units: PublicCatalog["units"] = {}
+    for (const unit of wayraUnitsJson as { id: string; estado: string | null; precioUsd: number | null }[]) {
+      units[unit.id] = { estado: toPublicEstado(unit.estado), precioUsd: unit.precioUsd ?? null }
+    }
+    return { slug, showAvailabilityColors: false, showPrices: false, units }
+  }
+  if (slug === "hav") {
+    const units: PublicCatalog["units"] = {}
+    for (const lot of havLotsJson as { lote: number; estado: string; precio_contado_usd: number | null }[]) {
+      units[String(lot.lote)] = { estado: toPublicEstado(lot.estado), precioUsd: lot.precio_contado_usd ?? null }
+    }
+    return { slug, showAvailabilityColors: false, showPrices: true, units }
+  }
+  return null
+}
+
 /** Commercial fields the panel writes, keyed by the unit code the showroom already uses. */
 export async function loadPublicProject(slug: string): Promise<PublicCatalog | null> {
-  return withDb((db) => {
+  try {
+    return await withDb((db) => {
     const project = db.projects.find((item) => item.slug === slug)
     if (!project) return null
     const list = db.price_lists.find((item) => item.project_id === project.id && item.visibilidad === "public")
@@ -36,5 +57,8 @@ export async function loadPublicProject(slug: string): Promise<PublicCatalog | n
       showPrices: Boolean(project.settings.show_prices),
       units,
     }
-  })
+    })
+  } catch {
+    return seedCatalog(slug)
+  }
 }

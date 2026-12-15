@@ -1,4 +1,5 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { DEMO_PASSWORD, DEMO_USERS, buildSeed } from "@/lib/demo/seed";
 import { hashDemoPassword } from "@/lib/demo/passwords";
@@ -9,8 +10,22 @@ export interface DemoFile {
   passwords: Record<string, string>;
 }
 
-const filePath = path.join(process.cwd(), ".data", "db.json");
 let chain: Promise<unknown> = Promise.resolve();
+let memory: DemoFile | null = null;
+
+export function usingSupabase(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+/** Vercel’s app directory is read-only. Without Postgres the file store lives in /tmp and dies with the instance. */
+export function ephemeralStore(): boolean {
+  return Boolean(process.env.VERCEL) && !usingSupabase();
+}
+
+function storeFile(): string {
+  if (ephemeralStore()) return path.join(os.tmpdir(), "adastra-showroom", "db.json");
+  return path.join(process.cwd(), ".data", "db.json");
+}
 
 function fresh(): DemoFile {
   const passwords: Record<string, string> = {};
@@ -33,24 +48,35 @@ const LATER_TABLES = [
   "improvement_requests",
 ] as const;
 
+function normalize(file: DemoFile): DemoFile {
+  for (const table of LATER_TABLES) {
+    if (!Array.isArray(file.db[table])) file.db[table] = [];
+  }
+  return file;
+}
+
+/** Read the file if it is already there. Never create a file, and never touch the app directory on Vercel. */
 function read(): DemoFile {
+  if (memory) return memory;
   try {
-    const raw = fs.readFileSync(filePath, "utf8");
-    const file = JSON.parse(raw) as DemoFile;
-    for (const table of LATER_TABLES) {
-      if (!Array.isArray(file.db[table])) file.db[table] = [];
-    }
-    return file;
+    const raw = fs.readFileSync(storeFile(), "utf8");
+    memory = normalize(JSON.parse(raw) as DemoFile);
+    return memory;
   } catch {
-    const data = fresh();
-    write(data);
-    return data;
+    memory = fresh();
+    return memory;
   }
 }
 
 function write(data: DemoFile) {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(data));
+  memory = data;
+  try {
+    const file = storeFile();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(data));
+  } catch {
+    // The in-memory seed still serves this process. Public pages must not crash.
+  }
 }
 
 /** Lee el archivo, aplica la función y guarda solo si no lanza. */
@@ -67,8 +93,4 @@ export function withDemo<T>(fn: (file: DemoFile) => T): Promise<T> {
     () => undefined,
   );
   return run;
-}
-
-export function usingSupabase(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
