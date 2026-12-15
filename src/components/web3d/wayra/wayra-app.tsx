@@ -39,6 +39,8 @@ import {
 } from "./icons"
 import { Lightbox } from "./lightbox"
 import { LocationMap } from "./location-map"
+import { ExteriorMarker } from "@/components/web3d/exterior-marker"
+import { exteriorHotspot } from "@/lib/wayra/exterior-hotspot"
 import { MediaStage, type MediaHandle } from "./media-stage"
 import { Plantas } from "./plantas"
 import { UnitView } from "./unit-view"
@@ -69,7 +71,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
   const spinHoldRef = useRef<HoldRef>({ kind: "intro", edge: "last" })
   const holdRef = useRef<HoldRef>({ kind: "intro", edge: initialUnit ? "last" : "first" })
   const stopRef = useRef<Stop>(0)
-  const swipeRef = useRef<{ x: number; y: number } | null>(null)
+  const swipeRef = useRef<{ x: number; y: number; dragged: boolean } | null>(null)
   const introWarmRef = useRef<HTMLVideoElement | null>(null)
   const pendingScene = useRef<Scene | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -85,6 +87,7 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
   const [activeUnit, setActiveUnit] = useState<string | null>(initialUnit)
   const [lightbox, setLightbox] = useState<LightState | null>(null)
   const [mobile, setMobile] = useState(false)
+  const [gestureDrag, setGestureDrag] = useState(false)
   const [warm, setWarm] = useState<string[]>([])
 
   const backToRef = useRef<Scene>({ name: "spin" })
@@ -553,16 +556,28 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
             className="wy-gesture"
             onPointerDown={(event) => {
               if (event.button !== 0) return
-              swipeRef.current = { x: event.clientX, y: event.clientY }
+              swipeRef.current = { x: event.clientX, y: event.clientY, dragged: false }
+            }}
+            onPointerMove={(event) => {
+              const start = swipeRef.current
+              if (!start || start.dragged) return
+              if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 8) return
+              start.dragged = true
+              setGestureDrag(true)
             }}
             onPointerUp={(event) => {
               const start = swipeRef.current
               swipeRef.current = null
+              setGestureDrag(false)
               if (!start || busy) return
               const dx = event.clientX - start.x
               const dy = event.clientY - start.y
               if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)) return
               void go(dx < 0 ? "right" : "left")
+            }}
+            onPointerCancel={() => {
+              swipeRef.current = null
+              setGestureDrag(false)
             }}
           />
           <div className="ph-arrows">
@@ -574,21 +589,15 @@ export function WayraApp({ initialUnit = null }: { initialUnit?: string | null }
               <Chevron dir="right" />
             </button>
           </div>
-          <div className="ph-enter-pop">
-            <span className="ph-enter-dot" aria-hidden="true" />
-            <div className="ph-enter-card">
-              <p>Wayra Boulevard</p>
-              <button
-                className="ph-enter-go"
-                type="button"
-                data-testid="wayra-exterior-ingresar"
-                disabled={busy}
-                onClick={() => goSection({ name: "plantas" })}
-              >
-                Ingresar
-              </button>
-            </div>
-          </div>
+          <ExteriorMarker
+            points={exteriorHotspot(stop).points}
+            anchor={exteriorHotspot(stop).anchor}
+            title="Wayra Boulevard"
+            hidden={busy || gestureDrag}
+            onEnter={() => goSection({ name: "plantas" })}
+            onSpin={(dir) => void go(dir)}
+            testId="wayra-exterior-ingresar"
+          />
         </>
       ) : null}
 
