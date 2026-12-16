@@ -48,8 +48,12 @@ export function ProjectScreen() {
           lead_required_for_request: form.get("lead_required") === "on",
           escalate_to_superadmin: form.get("escalate") === "on",
           showroom_lite: form.get("lite") === "on",
-          show_availability_colors: form.get("show_availability_colors") === "on",
-          show_prices: form.get("show_prices") === "on",
+          ...(form.get("public_flags") === "1"
+            ? {
+                show_availability_colors: form.get("show_availability_colors") === "on",
+                show_prices: form.get("show_prices") === "on",
+              }
+            : {}),
         },
       },
     });
@@ -150,6 +154,7 @@ export function ProjectScreen() {
             Showroom solo con imágenes, sin videos
           </label>
           <label className="flex items-center gap-2 text-sm">
+            {admin ? <input type="hidden" name="public_flags" value="1" /> : null}
             <input name="show_availability_colors" type="checkbox" defaultChecked={Boolean(project.settings.show_availability_colors)} disabled={!admin} />
             Mostrar colores de disponibilidad en el showroom
           </label>

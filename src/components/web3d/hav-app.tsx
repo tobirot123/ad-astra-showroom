@@ -257,7 +257,8 @@ export function HavApp({ initialLote }: { initialLote?: number | null }) {
     if (!base) return undefined
     const row = catalog?.units[String(lote)]
     if (!row) return base
-    return { ...base, estado: row.estado, precio_contado_usd: row.precioUsd ?? base.precio_contado_usd }
+    const estado: HavLot["estado"] = row.estado === "reservado" || row.estado === "vendido" ? row.estado : "disponible"
+    return { ...base, estado, precio_contado_usd: row.precioUsd ?? base.precio_contado_usd }
   }
   const lot = selected != null ? liveLot(selected) : undefined
 

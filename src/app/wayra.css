@@ -389,6 +389,8 @@
 .wy.is-availability .ph-spot.is-disponible::before { background: #12b76a; }
 .wy.is-availability .ph-spot.is-reservado::before { background: #b88a3a; }
 .wy.is-availability .ph-spot.is-vendido::before { background: #667085; }
+.wy.is-availability .ph-spot.is-alquilado::before { background: #2e90fa; }
+.wy.is-availability .ph-spot.is-no_disponible::before { background: #98a2b3; }
 .wy.is-availability .ph-spot.is-on::before { background: #fff; }
 .ph-pop {
   position: absolute;
@@ -977,6 +979,10 @@
   font-weight: 700;
   letter-spacing: 0.04em;
 }
+.uv-status.is-reservado { background: #fbf4ea; color: #7a5229; }
+.uv-status.is-vendido { background: #f2f4f7; color: #475467; }
+.uv-status.is-alquilado { background: #eff8ff; color: #175cd3; }
+.uv-status.is-no_disponible { background: #f2f4f7; color: #667085; }
 .uv-cta { margin-top: 14px; }
 .uv-formats { display: flex; gap: 18px; margin: 16px 0 4px; }
 .uv-formats button {

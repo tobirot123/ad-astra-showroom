@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, createSupabaseServer, signSession } from "@/lib/auth/session";
 import { verifyDemoPassword } from "@/lib/demo/passwords";
+import { GEWIN_EMAIL } from "@/lib/gewin/auth";
 import { usingSupabase, withDemoFile } from "@/lib/repo";
 
 export async function POST(request: Request) {
   const body = (await request.json()) as { email?: string; password?: string };
   const email = body.email?.trim().toLowerCase() ?? "";
   const password = body.password ?? "";
+  if (email === GEWIN_EMAIL) {
+    return NextResponse.json({ error: "Email o contraseña incorrectos." }, { status: 401 });
+  }
   if (!email || !password) {
     return NextResponse.json({ error: "Completá el email y la contraseña." }, { status: 400 });
   }

@@ -45,7 +45,7 @@ export function UnitView({
   const pricesOn = catalog?.showPrices ?? showPrices
   const live = catalog?.units[unit.id]
   const estado = live?.estado ?? unit.estado
-  const precio = live?.precioUsd ?? unit.precioUsd
+  const precio = live && live.mostrarPrecio === false ? null : (live?.precioUsd ?? unit.precioUsd)
   const plan = unitPlan(unit.id)
   const renders = useMemo(() => referenceGallery(unit), [unit])
   const [photo, setPhoto] = useState(0)
@@ -180,7 +180,7 @@ export function UnitView({
               <strong>{unit.id}</strong>
               <em>{tipologiaLabel(unit.tipologia)}</em>
             </span>
-            {colorsOn && estado ? <b className="uv-status" data-testid="wayra-unit-status">{statusLabel(estado)}</b> : null}
+            {colorsOn && estado ? <b className={`uv-status is-${estado}`} data-testid="wayra-unit-status">{statusLabel(estado)}</b> : null}
           </button>
           {pricesOn && precio != null ? <p className="uv-price" data-testid="wayra-unit-price">{formatUsd(precio)}</p> : null}
           <a className="ph-bronze uv-cta" href={whatsappLink(unit)} target="_blank" rel="noreferrer" data-testid="wayra-unit-whatsapp">

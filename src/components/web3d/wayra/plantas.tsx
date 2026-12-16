@@ -8,7 +8,10 @@ import {
   floorById,
   floorLabel,
   formatM2,
+  formatUsd,
   showAvailabilityColors,
+  showPrices,
+  statusLabel,
   tipologiaLabel,
   unitsOnFloor,
   wayraFloors,
@@ -155,8 +158,11 @@ export function Plantas({
 function UnitEnter({ unit, above, onEnter }: { unit: WayraUnit; above: boolean; onEnter: () => void }) {
   const catalog = useCatalog()
   const colorsOn = catalog?.showAvailabilityColors ?? showAvailabilityColors
-  const estado = catalog?.units[unit.id]?.estado ?? unit.estado
-  const label = estado === "reservado" ? "Reservado" : estado === "vendido" ? "Vendido" : estado === "disponible" ? "Disponible" : null
+  const pricesOn = catalog?.showPrices ?? showPrices
+  const row = catalog?.units[unit.id]
+  const estado = row?.estado ?? unit.estado
+  const label = statusLabel(estado ?? "")
+  const precio = pricesOn && row?.mostrarPrecio !== false ? row?.precioUsd ?? unit.precioUsd : null
   return (
     <div className={above ? "ph-pop is-above" : "ph-pop"} role="dialog" aria-label={unit.id}>
       <strong>{unit.id}</strong>
@@ -165,6 +171,7 @@ function UnitEnter({ unit, above, onEnter }: { unit: WayraUnit; above: boolean; 
       </span>
       <span>{formatM2(unit.total)} m²</span>
       {colorsOn && label ? <span data-testid={`wayra-status-${unit.id}`}>{label}</span> : null}
+      {precio != null ? <span data-testid={`wayra-floor-price-${unit.id}`}>{formatUsd(precio)}</span> : null}
       <button className="ph-bronze" type="button" data-testid={`wayra-ingresar-${unit.id}`} onClick={onEnter}>
         Ingresar
       </button>

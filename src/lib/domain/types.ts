@@ -10,6 +10,7 @@ export type UnitStatus =
   | "disponible"
   | "reservada"
   | "vendida"
+  | "alquilada"
   | "bloqueada"
   | "pausa"
   | "oculta";

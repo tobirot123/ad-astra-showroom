@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { NextResponse } from "next/server"
+import { withDb } from "@/lib/repo"
 import { wayraUnitsById } from "@/lib/wayra/units"
 
 export const dynamic = "force-dynamic"
@@ -65,6 +66,36 @@ export async function POST(request: Request) {
     createdAt: new Date().toISOString(),
   }
 
+  let stored = false
+  try {
+    await withDb((db) => {
+      const project = db.projects.find((item) => item.slug === "wayra")
+      if (!project) return
+      const unit = general ? null : db.units.find((item) => item.project_id === project.id && item.codigo === unitId)
+      db.leads.push({
+        id: lead.id,
+        project_id: project.id,
+        unit_id: unit?.id ?? null,
+        nombre: name,
+        email,
+        telefono: phone,
+        mensaje: null,
+        canal: "form",
+        estado: "nuevo",
+        assigned_to: null,
+        utm: {},
+        fuente: "showroom",
+        session_id: null,
+        visitor_id: null,
+        created_at: lead.createdAt,
+        updated_at: lead.createdAt,
+      })
+      stored = true
+    })
+  } catch {
+    stored = false
+  }
+
   try {
     await mkdir(path.dirname(filePath), { recursive: true })
     let current: Lead[] = []
@@ -76,7 +107,12 @@ export async function POST(request: Request) {
     }
     current.push(lead)
     await writeFile(filePath, JSON.stringify(current, null, 2))
+    stored = true
   } catch {
+    // On Vercel the app directory is read-only. The database copy above is the durable path.
+  }
+
+  if (!stored) {
     return NextResponse.json(
       { ok: false, error: "No pudimos guardar el contacto. Probá de nuevo o escribinos por WhatsApp." },
       { status: 500 },

@@ -2,18 +2,20 @@ import havLotsJson from "@/lib/demo/hav-lots.json"
 import { withDb } from "@/lib/repo"
 import wayraUnitsJson from "@/lib/wayra/units.json"
 
-export type PublicEstado = "disponible" | "reservado" | "vendido"
+export type PublicEstado = "disponible" | "reservado" | "vendido" | "alquilado" | "no_disponible"
 
 export type PublicCatalog = {
   slug: string
   showAvailabilityColors: boolean
   showPrices: boolean
-  units: Record<string, { estado: PublicEstado; precioUsd: number | null }>
+  units: Record<string, { estado: PublicEstado; precioUsd: number | null; mostrarPrecio: boolean }>
 }
 
 export function toPublicEstado(estado: string | null | undefined): PublicEstado {
   if (estado === "reservada" || estado === "reservado") return "reservado"
   if (estado === "vendida" || estado === "vendido") return "vendido"
+  if (estado === "alquilada" || estado === "alquilado") return "alquilado"
+  if (estado === "bloqueada" || estado === "oculta" || estado === "pausa" || estado === "no_disponible") return "no_disponible"
   return "disponible"
 }
 
@@ -21,14 +23,14 @@ function seedCatalog(slug: string): PublicCatalog | null {
   if (slug === "wayra") {
     const units: PublicCatalog["units"] = {}
     for (const unit of wayraUnitsJson as { id: string; estado: string | null; precioUsd: number | null }[]) {
-      units[unit.id] = { estado: toPublicEstado(unit.estado), precioUsd: unit.precioUsd ?? null }
+      units[unit.id] = { estado: toPublicEstado(unit.estado), precioUsd: unit.precioUsd ?? null, mostrarPrecio: true }
     }
     return { slug, showAvailabilityColors: false, showPrices: false, units }
   }
   if (slug === "hav") {
     const units: PublicCatalog["units"] = {}
     for (const lot of havLotsJson as { lote: number; estado: string; precio_contado_usd: number | null }[]) {
-      units[String(lot.lote)] = { estado: toPublicEstado(lot.estado), precioUsd: lot.precio_contado_usd ?? null }
+      units[String(lot.lote)] = { estado: toPublicEstado(lot.estado), precioUsd: lot.precio_contado_usd ?? null, mostrarPrecio: true }
     }
     return { slug, showAvailabilityColors: false, showPrices: true, units }
   }
@@ -49,6 +51,7 @@ export async function loadPublicProject(slug: string): Promise<PublicCatalog | n
       units[unit.codigo] = {
         estado: toPublicEstado(unit.estado),
         precioUsd: price?.precio ?? null,
+        mostrarPrecio: unit.mostrar_precio !== false,
       }
     }
     return {

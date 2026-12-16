@@ -170,10 +170,13 @@ export function formatUsd(value: number) {
   return `U$D ${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(value)}`
 }
 
-export function statusLabel(status: UnitStatus) {
+export function statusLabel(status: string) {
   if (status === "vendido") return "Vendido"
   if (status === "reservado") return "Reservado"
-  return "Disponible"
+  if (status === "alquilado") return "Alquilado"
+  if (status === "no_disponible") return "No disponible"
+  if (status === "disponible") return "Disponible"
+  return ""
 }
 
 export function areaRows(unit: WayraUnit) {

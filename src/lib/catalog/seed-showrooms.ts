@@ -1,6 +1,7 @@
 import havLotsJson from "@/lib/demo/hav-lots.json"
 import { seedId } from "@/lib/domain/ids"
 import type { Database, Project, Unit, UnitStatus } from "@/lib/domain/types"
+import { wayraUnitsById } from "@/lib/wayra/units"
 import wayraUnitsJson from "@/lib/wayra/units.json"
 
 const ORG = seedId(10)
@@ -86,6 +87,49 @@ function blankUnit(input: {
     version: 1,
     updated_at: input.iso,
     updated_by: null,
+  }
+}
+
+/** Fills the empty Tipología column from the Wayra unit list. Prices stay empty. */
+export function assignWayraTypologies(db: Database) {
+  const project = db.projects.find((item) => item.slug === "wayra")
+  if (!project) return
+  const byName = new Map<string, string>()
+  for (const typology of db.typologies) {
+    if (typology.project_id === project.id) byName.set(typology.nombre, typology.id)
+  }
+  let seq = 0
+  for (const unit of db.units) {
+    if (unit.project_id !== project.id || unit.typology_id) continue
+    const source = wayraUnitsById[unit.codigo]
+    const nombre = source?.tipo === "local" ? "Local comercial" : source?.tipologia
+    if (!nombre) continue
+    let id = byName.get(nombre)
+    if (!id) {
+      id = seedId(8300 + seq)
+      seq += 1
+      while (db.typologies.some((item) => item.id === id)) {
+        id = seedId(8300 + seq)
+        seq += 1
+      }
+      db.typologies.push({
+        id,
+        project_id: project.id,
+        nombre,
+        ambientes: 0,
+        dormitorios: 0,
+        banos: 0,
+        m2_cubiertos: 0,
+        m2_semicubiertos: 0,
+        m2_descubiertos: 0,
+        m2_totales: 0,
+        descripcion: "",
+        custom_values: {},
+        tour_url: null,
+      })
+      byName.set(nombre, id)
+    }
+    unit.typology_id = id
   }
 }
 
@@ -183,8 +227,10 @@ export function appendShowrooms(db: Database, iso: string) {
         iso,
       }),
     )
+    db.units[db.units.length - 1].mostrar_precio = true
     if (unit.precioUsd != null) db.unit_prices.push({ unit_id: id, price_list_id: wayraList, precio: unit.precioUsd })
   })
+  assignWayraTypologies(db)
 
   ;(havLotsJson as HavSeed[]).forEach((lot, index) => {
     const id = seedId(40000 + index)

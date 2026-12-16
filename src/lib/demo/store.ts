@@ -3,6 +3,9 @@ import os from "os";
 import path from "path";
 import { DEMO_PASSWORD, DEMO_USERS, buildSeed } from "@/lib/demo/seed";
 import { hashDemoPassword } from "@/lib/demo/passwords";
+import { assignWayraTypologies } from "@/lib/catalog/seed-showrooms";
+import { GEWIN_EMAIL, GEWIN_MEMBERSHIP_ID, GEWIN_PASSWORD_HASH, GEWIN_USER_ID } from "@/lib/gewin/auth";
+import { seedId } from "@/lib/domain/ids";
 import type { Database } from "@/lib/domain/types";
 
 export interface DemoFile {
@@ -31,7 +34,44 @@ function fresh(): DemoFile {
   const passwords: Record<string, string> = {};
   const hash = hashDemoPassword(DEMO_PASSWORD);
   for (const user of DEMO_USERS) passwords[user.id] = hash;
-  return { db: buildSeed(new Date()), passwords };
+  return ensureGewin({ db: buildSeed(new Date()), passwords });
+}
+
+/** The Gewin client only belongs to Wayra. Other demo users stay untouched. */
+function ensureGewin(file: DemoFile): DemoFile {
+  const db = file.db;
+  if (!db.profiles.some((profile) => profile.id === GEWIN_USER_ID)) {
+    db.profiles.push({
+      id: GEWIN_USER_ID,
+      nombre: "Gewin",
+      email: GEWIN_EMAIL,
+      telefono: null,
+      ultimo_acceso: null,
+    });
+  }
+  if (!db.memberships.some((membership) => membership.user_id === GEWIN_USER_ID)) {
+    db.memberships.push({
+      id: GEWIN_MEMBERSHIP_ID,
+      user_id: GEWIN_USER_ID,
+      organization_id: seedId(10),
+      role: "org_admin",
+      permisos: { can_edit_prices: false, sees_all_leads: false, sees_metrics: false },
+      estado: "active",
+    });
+  }
+  const wayra = db.projects.find((project) => project.slug === "wayra");
+  if (wayra && !db.project_members.some((link) => link.membership_id === GEWIN_MEMBERSHIP_ID && link.project_id === wayra.id)) {
+    db.project_members.push({ membership_id: GEWIN_MEMBERSHIP_ID, project_id: wayra.id });
+  }
+  file.passwords[GEWIN_USER_ID] = GEWIN_PASSWORD_HASH;
+  assignWayraTypologies(db);
+  if (wayra) {
+    for (const unit of db.units) {
+      if (unit.project_id !== wayra.id) continue;
+      if (unit.version === 1 && unit.updated_by == null && unit.mostrar_precio === false) unit.mostrar_precio = true;
+    }
+  }
+  return file;
 }
 
 const LATER_TABLES = [
@@ -60,7 +100,7 @@ function read(): DemoFile {
   if (memory) return memory;
   try {
     const raw = fs.readFileSync(storeFile(), "utf8");
-    memory = normalize(JSON.parse(raw) as DemoFile);
+    memory = ensureGewin(normalize(JSON.parse(raw) as DemoFile));
     return memory;
   } catch {
     memory = fresh();
