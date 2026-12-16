@@ -149,13 +149,13 @@ export function statusLabel(id: string) {
 }
 
 export function offerLabel(operacion: string) {
-  return operacion === "alquiler" ? "FOR RENT" : "FOR SALE"
+  return operacion === "alquiler" ? "EN ALQUILER" : "EN VENTA"
 }
 
 export function parseOffer(value: string): "venta" | "alquiler" | null {
   const key = value.trim().toLowerCase()
-  if (key === "for sale" || key === "venta" || key === "sale") return "venta"
-  if (key === "for rent" || key === "alquiler" || key === "rent") return "alquiler"
+  if (key === "for sale" || key === "en venta" || key === "venta" || key === "sale") return "venta"
+  if (key === "for rent" || key === "en alquiler" || key === "alquiler" || key === "rent") return "alquiler"
   return null
 }
 

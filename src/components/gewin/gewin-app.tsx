@@ -195,7 +195,7 @@ function Units({ data, onChange }: { data: Snapshot; onChange: () => Promise<voi
             {slice.map((unit) => (
               <tr key={unit.id} data-testid={`gewin-row-${unit.codigo}`} onClick={() => setOpen(unit)}>
                 <td className="gw-unit"><b>{unit.codigo}</b><span>{unit.descripcion}</span></td>
-                <td>{unit.operacion === "alquiler" ? "FOR RENT" : "FOR SALE"}</td>
+                <td>{unit.operacion === "alquiler" ? "EN ALQUILER" : "EN VENTA"}</td>
                 <td onClick={(event) => event.stopPropagation()}>
                   {editing?.codigo === unit.codigo && editing.field === "estado" ? (
                     <select
@@ -294,12 +294,12 @@ function Drawer({ unit, onClose, onSaved }: { unit: UnitRow; onClose: () => void
         <h2>Detalle de unidad</h2>
         <p className="ro">Proyecto<br /><b>Wayra Boulevard</b></p>
         <p className="ro">Cluster<br /><b>{unit.cluster}</b></p>
-        <p className="ro">Tipo de oferta<br /><b>{unit.operacion === "alquiler" ? "FOR RENT" : "FOR SALE"}</b></p>
+        <p className="ro">Tipo de oferta<br /><b>{unit.operacion === "alquiler" ? "EN ALQUILER" : "EN VENTA"}</b></p>
         <label>
           Tipo de oferta
           <select value={operacion} onChange={(event) => setOperacion(event.target.value as "venta" | "alquiler")}>
-            <option value="venta">FOR SALE</option>
-            <option value="alquiler">FOR RENT</option>
+            <option value="venta">EN VENTA</option>
+            <option value="alquiler">EN ALQUILER</option>
           </select>
         </label>
         <label>
