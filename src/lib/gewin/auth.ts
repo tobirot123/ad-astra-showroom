@@ -10,7 +10,7 @@ export const GEWIN_MEMBERSHIP_ID = seedId(9010)
 export const GEWIN_COOKIE = "gewin_session"
 
 /** scrypt hash. The plaintext lives only in the private credentials file. */
-export const GEWIN_PASSWORD_HASH = "41f3ed90a3725e038882d227465cce7d3d625c6c1cef7b1fcf5e24740b692f0f"
+export const GEWIN_PASSWORD_HASH = "9f288cbe51a91a5cab480208df138afad51b00005cbbe9f4942d6b58dc215a32"
 
 function secret() {
   return `${process.env.DEMO_AUTH_SECRET || "dev-only-adastra-secret"}:gewin`
