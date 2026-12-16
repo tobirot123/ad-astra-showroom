@@ -1,6 +1,7 @@
 "use client"
 
 import { FormEvent, PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCatalog } from "@/lib/catalog/context"
 import {
   formatM2,
   formatUsd,
@@ -248,7 +249,18 @@ export function HavApp({ initialLote }: { initialLote?: number | null }) {
     focusLot(lote)
   }
 
-  const lot = selected != null ? havLotsByNumber[selected] : undefined
+  const catalog = useCatalog()
+  const colorsOn = catalog?.showAvailabilityColors ?? showAvailabilityColors
+  const pricesOn = catalog?.showPrices ?? true
+  function liveLot(lote: number) {
+    const base = havLotsByNumber[lote]
+    if (!base) return undefined
+    const row = catalog?.units[String(lote)]
+    if (!row) return base
+    const estado: HavLot["estado"] = row.estado === "reservado" || row.estado === "vendido" ? row.estado : "disponible"
+    return { ...base, estado, precio_contado_usd: row.precioUsd ?? base.precio_contado_usd }
+  }
+  const lot = selected != null ? liveLot(selected) : undefined
 
   if (phase === "cover") {
     return (
@@ -294,7 +306,7 @@ export function HavApp({ initialLote }: { initialLote?: number | null }) {
           <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-label="Lotes">
             {Object.entries(havGeometry.lots).map(([id, points]) => {
               const lote = Number(id)
-              const data = havLotsByNumber[lote]
+              const data = liveLot(lote)
               if (!data) return null
               const hot = hover === lote || selected === lote
               const box = bounds(points)
@@ -307,7 +319,7 @@ export function HavApp({ initialLote }: { initialLote?: number | null }) {
               const screenPx = Math.min(hot ? 26 : 18, Math.max(8, fitScreen))
               const drawFont = screenPx / z
               const strokePx = screenPx <= 9 ? 0.65 : 1.05
-              const fill = showAvailabilityColors
+              const fill = colorsOn
                 ? availabilityFill(data, hot)
                 : hot
                   ? "rgba(246, 241, 231, 0.38)"
@@ -379,7 +391,7 @@ export function HavApp({ initialLote }: { initialLote?: number | null }) {
 
       {!lot ? <p className="hint">Tocá un lote para ver la ficha</p> : null}
 
-      {showAvailabilityColors ? (
+      {colorsOn ? (
         <ul className="legend" aria-label="Referencias">
           <li><i className="swatch disponible" /> Disponible</li>
           <li><i className="swatch reservado" /> Reservado</li>
@@ -393,6 +405,7 @@ export function HavApp({ initialLote }: { initialLote?: number | null }) {
 }
 
 function LotSheet({ lot, onClose }: { lot: HavLot; onClose: () => void }) {
+  const pricesOn = useCatalog()?.showPrices ?? true
   const priced = showsPrice(lot)
   const hasFinance = priced && lot.anticipo_usd != null && lot.cuotas != null && lot.cuota_usd != null
   return (
@@ -417,13 +430,15 @@ function LotSheet({ lot, onClose }: { lot: HavLot; onClose: () => void }) {
       {lot.etiqueta ? <p className="tag">{lot.etiqueta}</p> : null}
       {lot.laguna && !lot.etiqueta ? <p className="tag">Laguna</p> : null}
 
+      {pricesOn ? (
       <div className="price-block">
         <p className="kicker">{priced ? "Contado" : "Precio"}</p>
         <p className="price" data-testid="lot-price">
           {priced ? formatUsd(lot.precio_contado_usd as number) : "Consultar"}
         </p>
       </div>
-      {hasFinance ? (
+      ) : null}
+      {pricesOn && hasFinance ? (
         <div className="price-block finance">
           <p className="kicker">Financiación</p>
           <p>{formatUsd(lot.anticipo_usd as number)} de anticipo</p>

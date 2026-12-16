@@ -1,0 +1,130 @@
+.xm {
+  --xm-bronze: var(--ph-bronze, #996633);
+  --xm-text: var(--ph-text, #151515);
+  --xm-x: 50%;
+  --xm-y: 46%;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.xm-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.xm-poly {
+  fill: rgb(115, 124, 181);
+  stroke: none;
+  opacity: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.xm.is-hot .xm-poly { opacity: 0.42; }
+
+.xm-dot {
+  position: absolute;
+  left: var(--xm-x);
+  top: var(--xm-y);
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: #111;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.12s ease-out;
+}
+
+.xm-card {
+  position: absolute;
+  left: var(--xm-x);
+  top: var(--xm-y);
+  width: 300px;
+  margin-top: 29px;
+  padding: 24px 20px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--xm-text);
+  text-align: center;
+  box-shadow: 0 10px 28px rgba(16, 24, 40, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 0);
+  transition: opacity 0.2s cubic-bezier(0.25, 0.1, 0.5, 1);
+}
+
+.xm.is-open .xm-card {
+  opacity: 1;
+  pointer-events: auto;
+  animation: xm-rise 0.3s cubic-bezier(0.25, 0.1, 0.5, 1);
+}
+
+@keyframes xm-rise {
+  from { transform: translate(-50%, 10px); }
+  to { transform: translate(-50%, 0); }
+}
+
+.xm-card p {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 19px;
+}
+
+.xm-go {
+  width: 100%;
+  height: 36px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--xm-bronze);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+}
+
+.xm-go:disabled { opacity: 0.55; }
+
+.xm.is-suppressed .xm-poly,
+.xm.is-suppressed .xm-dot,
+.xm.is-suppressed .xm-card {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 0.08s;
+  animation: none;
+}
+
+@media (max-width: 800px), ((hover: none) and (max-height: 520px)) {
+  .xm-card {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    margin-top: 0;
+    border-radius: 12px 12px 0 0;
+    padding: 16px 20px;
+    text-align: left;
+    transform: none;
+  }
+  .xm.is-open .xm-card { animation-name: xm-sheet; }
+  .xm-card p { margin-bottom: 12px; color: var(--xm-bronze); font-weight: 500; }
+}
+
+@keyframes xm-sheet {
+  from { transform: translateY(12px); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xm-poly, .xm-dot, .xm-card { transition: none; }
+  .xm.is-open .xm-card { animation: none; }
+}
